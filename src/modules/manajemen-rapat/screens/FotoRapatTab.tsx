@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Alert,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Card } from '../../../core/components/Card';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useManajemenRapat } from '../store';
+import type { MeetingPhoto } from '../types';
 
 export function FotoRapatTab() {
   const { invitations, photos, addPhoto } = useManajemenRapat();
@@ -21,6 +23,7 @@ export function FotoRapatTab() {
     invitations[0]?.id ?? ''
   );
   const [caption, setCaption] = useState('');
+  const [previewPhoto, setPreviewPhoto] = useState<MeetingPhoto | null>(null);
 
   const filteredPhotos = photos.filter((p) => p.meetingId === selectedMeetingId);
 
@@ -59,80 +62,115 @@ export function FotoRapatTab() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.sectionLabel}>Pilih Rapat</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.meetingPills}
-      >
-        {invitations.map((inv) => {
-          const active = inv.id === selectedMeetingId;
-          return (
-            <TouchableOpacity
-              key={inv.id}
-              onPress={() => setSelectedMeetingId(inv.id)}
-              style={[styles.pill, active && styles.pillActive]}
-            >
-              <Text
-                style={[styles.pillText, active && styles.pillTextActive]}
-                numberOfLines={1}
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.sectionLabel}>Pilih Rapat</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.meetingPills}
+        >
+          {invitations.map((inv) => {
+            const active = inv.id === selectedMeetingId;
+            return (
+              <TouchableOpacity
+                key={inv.id}
+                onPress={() => setSelectedMeetingId(inv.id)}
+                style={[styles.pill, active && styles.pillActive]}
               >
-                {inv.judul}
-              </Text>
+                <Text
+                  style={[styles.pillText, active && styles.pillTextActive]}
+                  numberOfLines={1}
+                >
+                  {inv.judul}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        <Card style={styles.uploadCard}>
+          <Text style={styles.cardTitle}>Unggah Dokumentasi Foto</Text>
+          <TextInput
+            placeholder="Keterangan foto (opsional)"
+            value={caption}
+            onChangeText={setCaption}
+            style={styles.input}
+          />
+          <View style={styles.uploadActions}>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={handlePickFromGallery}
+            >
+              <Ionicons name="images-outline" size={18} color="#fff" />
+              <Text style={styles.primaryBtnText}>Pilih dari Galeri</Text>
             </TouchableOpacity>
-          );
-        })}
+            <TouchableOpacity
+              style={styles.outlineBtn}
+              onPress={handleAddSamplePhoto}
+            >
+              <Ionicons name="camera-outline" size={18} color={colors.primary} />
+              <Text style={styles.outlineBtnText}>Simulasi Foto</Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
+
+        {filteredPhotos.length === 0 ? (
+          <Card style={styles.emptyCard}>
+            <Ionicons name="image-outline" size={36} color={colors.textMuted} />
+            <Text style={styles.emptyTitle}>Belum ada foto dokumentasi</Text>
+            <Text style={styles.emptySubtitle}>
+              Tambahkan foto kegiatan rapat menggunakan tombol di atas.
+            </Text>
+          </Card>
+        ) : (
+          filteredPhotos.map((photo) => (
+            <Card key={photo.id} style={styles.photoCard}>
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => setPreviewPhoto(photo)}
+              >
+                <Image source={{ uri: photo.uri }} style={styles.photoImage} />
+                <View style={styles.photoBadge}>
+                  <Ionicons name="expand-outline" size={13} color="#fff" />
+                  <Text style={styles.photoBadgeText}>Ketuk perbesar</Text>
+                </View>
+              </TouchableOpacity>
+              <View style={styles.photoMeta}>
+                <Text style={styles.photoCaption}>{photo.caption}</Text>
+                <Text style={styles.photoSub}>
+                  Oleh {photo.uploadedBy} • {photo.uploadedAt}
+                </Text>
+              </View>
+            </Card>
+          ))
+        )}
       </ScrollView>
 
-      <Card style={styles.uploadCard}>
-        <Text style={styles.cardTitle}>Unggah Dokumentasi Foto</Text>
-        <TextInput
-          placeholder="Keterangan foto (opsional)"
-          value={caption}
-          onChangeText={setCaption}
-          style={styles.input}
-        />
-        <View style={styles.uploadActions}>
+      <Modal visible={Boolean(previewPhoto)} transparent animationType="fade">
+        <View style={styles.previewBackdrop}>
           <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={handlePickFromGallery}
+            style={styles.previewClose}
+            onPress={() => setPreviewPhoto(null)}
           >
-            <Ionicons name="images-outline" size={18} color="#fff" />
-            <Text style={styles.primaryBtnText}>Pilih dari Galeri</Text>
+            <Ionicons name="close" size={26} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.outlineBtn}
-            onPress={handleAddSamplePhoto}
-          >
-            <Ionicons name="camera-outline" size={18} color={colors.primary} />
-            <Text style={styles.outlineBtnText}>Simulasi Foto</Text>
-          </TouchableOpacity>
-        </View>
-      </Card>
-
-      {filteredPhotos.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <Ionicons name="image-outline" size={36} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>Belum ada foto dokumentasi</Text>
-          <Text style={styles.emptySubtitle}>
-            Tambahkan foto kegiatan rapat menggunakan tombol di atas.
-          </Text>
-        </Card>
-      ) : (
-        filteredPhotos.map((photo) => (
-          <Card key={photo.id} style={styles.photoCard}>
-            <Image source={{ uri: photo.uri }} style={styles.photoImage} />
-            <View style={styles.photoMeta}>
-              <Text style={styles.photoCaption}>{photo.caption}</Text>
-              <Text style={styles.photoSub}>
-                Oleh {photo.uploadedBy} • {photo.uploadedAt}
+          {previewPhoto ? (
+            <View style={styles.previewBody}>
+              <Image
+                source={{ uri: previewPhoto.uri }}
+                style={styles.previewImage}
+                resizeMode="contain"
+              />
+              <Text style={styles.previewCaption}>{previewPhoto.caption}</Text>
+              <Text style={styles.previewSub}>
+                {previewPhoto.uploadedBy} • {previewPhoto.uploadedAt}
               </Text>
             </View>
-          </Card>
-        ))
-      )}
-    </ScrollView>
+          ) : null}
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -196,8 +234,43 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   photoCard: { padding: 0, overflow: 'hidden' },
-  photoImage: { width: '100%', height: 190, backgroundColor: colors.border },
+  photoImage: { width: '100%', height: 200, backgroundColor: colors.border },
+  photoBadge: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  photoBadgeText: { color: '#fff', fontSize: 11, fontWeight: '600' },
   photoMeta: { padding: spacing.md, gap: 4 },
   photoCaption: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
   photoSub: { fontSize: 12, color: colors.textMuted },
+  previewBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  previewClose: {
+    position: 'absolute',
+    top: 48,
+    right: 20,
+    zIndex: 10,
+    padding: 8,
+  },
+  previewBody: { alignItems: 'center', gap: spacing.sm },
+  previewImage: { width: '100%', height: 360 },
+  previewCaption: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  previewSub: { color: '#94A3B8', fontSize: 12 },
 });

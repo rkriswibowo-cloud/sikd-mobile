@@ -5,10 +5,21 @@ import { colors, radius, spacing } from '../theme';
 interface CardProps {
   children: React.ReactNode;
   style?: ViewStyle;
+  accentColor?: string;
 }
 
-export function Card({ children, style }: CardProps) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, style, accentColor }: CardProps) {
+  return (
+    <View
+      style={[
+        styles.card,
+        accentColor ? { borderLeftWidth: 4, borderLeftColor: accentColor } : null,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -19,9 +30,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
 });

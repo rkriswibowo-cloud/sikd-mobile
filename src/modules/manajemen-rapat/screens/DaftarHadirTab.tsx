@@ -22,6 +22,14 @@ const statusTone: Record<AttendanceStatus, BadgeTone> = {
 
 const statusOptions: AttendanceStatus[] = ['Hadir', 'Izin', 'Tidak Hadir'];
 
+function getInitials(name: string): string {
+  const clean = name.replace(/^(Prof\.|Dr\.|Drs\.|Ir\.|H\.|Hj\.)\s*/gi, '');
+  const parts = clean.split(' ').filter(Boolean);
+  if (parts.length === 0) return 'P';
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 export function DaftarHadirTab() {
   const { invitations, attendance, updateAttendanceStatus, addParticipant } =
     useManajemenRapat();
@@ -37,6 +45,8 @@ export function DaftarHadirTab() {
   const totalBelum = records.filter(
     (r) => r.status === 'Belum Konfirmasi' || r.status === 'Tidak Hadir'
   ).length;
+  const attendancePct =
+    records.length > 0 ? Math.round((totalHadir / records.length) * 100) : 0;
 
   const handleAddParticipant = () => {
     if (!nama.trim() || !selectedMeetingId) return;
@@ -72,22 +82,39 @@ export function DaftarHadirTab() {
         })}
       </ScrollView>
 
-      <View style={styles.statsRow}>
-        <Card style={styles.statBox}>
-          <Text style={[styles.statNum, { color: colors.success }]}>{totalHadir}</Text>
-          <Text style={styles.statLabel}>Hadir</Text>
-        </Card>
-        <Card style={styles.statBox}>
-          <Text style={[styles.statNum, { color: colors.warning }]}>{totalIzin}</Text>
-          <Text style={styles.statLabel}>Izin</Text>
-        </Card>
-        <Card style={styles.statBox}>
-          <Text style={[styles.statNum, { color: colors.textSecondary }]}>
-            {totalBelum}
-          </Text>
-          <Text style={styles.statLabel}>Lainnya</Text>
-        </Card>
-      </View>
+      <Card style={styles.progressCard}>
+        <View style={styles.progressHeader}>
+          <Text style={styles.progressTitle}>Persentase Kehadiran</Text>
+          <Text style={styles.progressPct}>{attendancePct}%</Text>
+        </View>
+        <View style={styles.progressTrack}>
+          <View
+            style={[styles.progressFill, { width: `${attendancePct}%` }]}
+          />
+        </View>
+        <View style={styles.statsRow}>
+          <View style={styles.statBox}>
+            <Text style={[styles.statNum, { color: colors.success }]}>
+              {totalHadir}
+            </Text>
+            <Text style={styles.statLabel}>Hadir</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statBox}>
+            <Text style={[styles.statNum, { color: colors.warning }]}>
+              {totalIzin}
+            </Text>
+            <Text style={styles.statLabel}>Izin</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statBox}>
+            <Text style={[styles.statNum, { color: colors.textSecondary }]}>
+              {totalBelum}
+            </Text>
+            <Text style={styles.statLabel}>Lainnya</Text>
+          </View>
+        </View>
+      </Card>
 
       <Card style={styles.addCard}>
         <Text style={styles.cardTitle}>Tambah Peserta Rapat</Text>
@@ -113,6 +140,9 @@ export function DaftarHadirTab() {
       {records.map((rec) => (
         <Card key={rec.id} style={styles.personCard}>
           <View style={styles.personHeader}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{getInitials(rec.nama)}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.personName}>{rec.nama}</Text>
               <Text style={styles.personRole}>{rec.jabatan}</Text>
@@ -168,10 +198,30 @@ const styles = StyleSheet.create({
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   pillText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   pillTextActive: { color: '#fff' },
-  statsRow: { flexDirection: 'row', gap: spacing.sm },
-  statBox: { flex: 1, alignItems: 'center', paddingVertical: spacing.md },
-  statNum: { fontSize: 22, fontWeight: '800' },
-  statLabel: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  progressCard: { gap: spacing.sm },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
+  progressPct: { fontSize: 16, fontWeight: '800', color: colors.success },
+  progressTrack: {
+    height: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radius.full,
+    backgroundColor: colors.success,
+  },
+  statsRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
+  statBox: { flex: 1, alignItems: 'center' },
+  statDivider: { width: 1, height: 28, backgroundColor: colors.border },
+  statNum: { fontSize: 20, fontWeight: '800' },
+  statLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   addCard: { gap: spacing.sm },
   cardTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
   addRow: { flexDirection: 'row', gap: spacing.sm },
@@ -198,9 +248,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
-  personName: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  personRole: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  checkInTime: { fontSize: 11, color: colors.success, marginTop: 4 },
+  avatarCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 13, fontWeight: '800', color: colors.primary },
+  personName: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  personRole: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
+  checkInTime: { fontSize: 11, color: colors.success, marginTop: 3 },
   statusButtons: { flexDirection: 'row', gap: spacing.xs },
   statusBtn: {
     flex: 1,
