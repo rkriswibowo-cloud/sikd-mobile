@@ -1,545 +1,555 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Card } from '../core/components/Card';
-import { StatusBadge } from '../core/components/StatusBadge';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
 
 interface DashboardScreenProps {
   modules: AppModule[];
   onOpenModule: (moduleId: string, subMenuId?: string) => void;
+  onOpenModulesCatalog: () => void;
 }
 
-const kpiCards = [
-  {
-    id: 'scheduled',
-    label: 'Rapat Terjadwal',
-    value: '1',
-    sub: 'Minggu ini',
-    icon: 'calendar-outline' as const,
-    color: colors.primaryBright,
-    bg: colors.infoBg,
-  },
-  {
-    id: 'total',
-    label: 'Total Rapat',
-    value: '3',
-    sub: 'Desember 2026',
-    icon: 'layers-outline' as const,
-    color: colors.secondary,
-    bg: colors.secondaryLight,
-  },
-  {
-    id: 'attendance',
-    label: 'Kehadiran Rata-rata',
-    value: '83%',
-    sub: 'Rapat Dekanat',
-    icon: 'people-outline' as const,
-    color: colors.success,
-    bg: colors.successBg,
-  },
-  {
-    id: 'actions',
-    label: 'Tindak Lanjut',
-    value: '1 / 2',
-    sub: 'Notulensi selesai',
-    icon: 'checkmark-done-outline' as const,
-    color: colors.accentGold,
-    bg: colors.accentGoldBg,
-  },
-];
-
-const upcomingModules = [
-  {
-    title: 'Capaian IKU Dekan',
-    desc: 'Monitoring indikator kinerja utama fakultas',
-    icon: 'stats-chart-outline' as const,
-  },
-  {
-    title: 'Disposisi & Surat',
-    desc: 'Alur persetujuan surat masuk & keluar',
-    icon: 'document-text-outline' as const,
-  },
-  {
-    title: 'Serapan Anggaran',
-    desc: 'Realisasi RKAT per program studi',
-    icon: 'wallet-outline' as const,
-  },
-];
+const visiMisiData = {
+  visi: 'Menjadi Fakultas Unggul, Inovatif, dan Berdaya Saing Global pada Tahun 2030.',
+  misiSingkat:
+    'Menyelenggarakan pendidikan berkualitas, riset berdampak, serta tata kelola dekanat yang transparan dan akuntabel.',
+  misiLengkap: [
+    'Menyelenggarakan pendidikan tinggi berbasis kompetensi dan teknologi yang adaptif terhadap perkembangan global.',
+    'Mengembangkan penelitian dan publikasi ilmiah bereputasi yang memberi solusi nyata bagi masyarakat.',
+    'Mewujudkan tata kelola fakultas yang transparan, akuntabel, dan berbasis kinerja terukur.',
+    'Memperluas jejaring kerja sama strategis dengan industri, pemerintah, dan institusi internasional.',
+  ],
+};
 
 export function DashboardScreen({
   modules,
   onOpenModule,
+  onOpenModulesCatalog,
 }: DashboardScreenProps) {
-  const [query, setQuery] = useState('');
-
-  const filteredModules = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return modules;
-    return modules.filter(
-      (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.subtitle.toLowerCase().includes(q) ||
-        m.subMenus?.some((s) => s.label.toLowerCase().includes(q))
-    );
-  }, [modules, query]);
+  const [visiModalVisible, setVisiModalVisible] = useState(false);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Executive Header */}
-      <View style={styles.hero}>
-        <View style={styles.heroTopRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>AF</Text>
-          </View>
-          <View style={styles.heroUser}>
-            <Text style={styles.heroGreeting}>Selamat Datang, Dekan</Text>
-            <Text style={styles.heroFaculty}>
-              Prof. Dr. Ahmad Fauzi, M.Si.
-            </Text>
-          </View>
-          <View style={styles.bellBtn}>
-            <Ionicons name="notifications-outline" size={20} color="#fff" />
-            <View style={styles.bellDot} />
-          </View>
-        </View>
-
-        <View style={styles.heroDivider} />
-
-        <View style={styles.heroBottom}>
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Top Greeting Header */}
+        <View style={styles.topHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.appTitle}>SIKD Mobile</Text>
-            <Text style={styles.appSubtitle}>
-              Sistem Informasi Kinerja Dekan • Arsitektur Modular
+            <Text style={styles.heroHeading}>Sistem Informasi</Text>
+            <Text style={styles.heroHeading}>
+              Kinerja <Text style={styles.heroHeadingAccent}>Dekan</Text>
             </Text>
           </View>
-          <View style={styles.activeBadge}>
-            <View style={styles.activeDot} />
-            <Text style={styles.activeBadgeText}>{modules.length} Modul Aktif</Text>
+          <TouchableOpacity
+            style={styles.bellBtn}
+            onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+          >
+            <Ionicons
+              name="notifications"
+              size={22}
+              color={colors.primary}
+            />
+            <View style={styles.bellDot} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Hero Section Card: Visi & Misi Fakultas */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroCardDecoCircle} />
+          <View style={styles.visiBadge}>
+            <Ionicons name="sparkles" size={14} color={colors.secondary} />
+            <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
+          </View>
+
+          <Text style={styles.visiText}>{visiMisiData.visi}</Text>
+          <Text style={styles.misiText}>{visiMisiData.misiSingkat}</Text>
+
+          <View style={styles.heroCardFooter}>
+            <TouchableOpacity
+              style={styles.ctaPill}
+              onPress={() => setVisiModalVisible(true)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
+            </TouchableOpacity>
+            <Text style={styles.periodeText}>Renstra 2026–2030</Text>
           </View>
         </View>
-      </View>
 
-      {/* Search Bar */}
-      <View style={styles.searchWrap}>
-        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
-        <TextInput
-          placeholder="Cari modul atau sub-menu (mis. undangan, notulensi)..."
-          placeholderTextColor={colors.textMuted}
-          value={query}
-          onChangeText={setQuery}
-          style={styles.searchInput}
-        />
-        {query ? (
-          <TouchableOpacity onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+        {/* Section Title */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Manajemen Rapat</Text>
+          <TouchableOpacity onPress={() => onOpenModule('manajemen-rapat')}>
+            <Text style={styles.sectionLink}>Buka Semua</Text>
           </TouchableOpacity>
-        ) : null}
-      </View>
+        </View>
 
-      {/* KPI Ringkasan */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Ringkasan Kinerja</Text>
-        <Text style={styles.sectionHint}>Triwulan IV • 2026</Text>
-      </View>
-
-      <View style={styles.kpiGrid}>
-        {kpiCards.map((kpi) => (
-          <Card key={kpi.id} style={styles.kpiCard}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: kpi.bg }]}>
-              <Ionicons name={kpi.icon} size={18} color={kpi.color} />
-            </View>
-            <Text style={styles.kpiValue}>{kpi.value}</Text>
-            <Text style={styles.kpiLabel}>{kpi.label}</Text>
-            <Text style={styles.kpiSub}>{kpi.sub}</Text>
-          </Card>
-        ))}
-      </View>
-
-      {/* Active Modules */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          Menu Utama ({filteredModules.length})
-        </Text>
-        <Text style={styles.sectionHint}>Ketuk untuk membuka</Text>
-      </View>
-
-      {filteredModules.map((mod) => (
-        <Card
-          key={mod.id}
-          style={styles.moduleCard}
-          accentColor={mod.accentColor}
-        >
-          <TouchableOpacity
-            style={styles.moduleHeader}
-            onPress={() => onOpenModule(mod.id)}
-            activeOpacity={0.75}
-          >
-            <View
-              style={[
-                styles.moduleIconWrap,
-                { backgroundColor: `${mod.accentColor}15` },
-              ]}
+        {/* 2-Column Staggered Bento Grid */}
+        <View style={styles.bentoGrid}>
+          {/* Left Column */}
+          <View style={styles.bentoCol}>
+            {/* Card 1: Undangan Rapat (White) */}
+            <TouchableOpacity
+              style={[styles.bentoCard, styles.cardWhite]}
+              onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+              activeOpacity={0.8}
             >
-              <Ionicons name={mod.icon} size={24} color={mod.accentColor} />
-            </View>
-            <View style={styles.moduleInfo}>
-              <View style={styles.moduleTitleRow}>
-                <Text style={styles.moduleTitle}>{mod.title}</Text>
-                {mod.category ? (
-                  <StatusBadge label={mod.category} tone="info" />
-                ) : null}
-              </View>
-              <Text style={styles.moduleSubtitle}>{mod.subtitle}</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={colors.textMuted}
-            />
-          </TouchableOpacity>
-
-          {mod.subMenus && mod.subMenus.length > 0 ? (
-            <View style={styles.subMenuGrid}>
-              {mod.subMenus.map((sub) => (
-                <TouchableOpacity
-                  key={sub.id}
-                  style={styles.subMenuTile}
-                  onPress={() => onOpenModule(mod.id, sub.id)}
-                  activeOpacity={0.7}
-                >
-                  <View
-                    style={[
-                      styles.subMenuIcon,
-                      { backgroundColor: `${mod.accentColor}14` },
-                    ]}
-                  >
-                    <Ionicons
-                      name={sub.icon}
-                      size={16}
-                      color={mod.accentColor}
-                    />
-                  </View>
-                  <Text style={styles.subMenuLabel} numberOfLines={1}>
-                    {sub.label}
-                  </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={13}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null}
-        </Card>
-      ))}
-
-      {/* Roadmap Modul */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Pengembangan Modul Berikutnya</Text>
-        <StatusBadge label="Modular" tone="neutral" />
-      </View>
-
-      <View style={styles.upcomingList}>
-        {upcomingModules.map((up) => (
-          <Card key={up.title} style={styles.upcomingCard}>
-            <View style={styles.upcomingRow}>
-              <View style={styles.upcomingIcon}>
+              <View style={styles.cardIconLight}>
                 <Ionicons
-                  name={up.icon}
-                  size={18}
-                  color={colors.textSecondary}
+                  name="mail-outline"
+                  size={20}
+                  color={colors.primary}
                 />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.upcomingTitle}>{up.title}</Text>
-                <Text style={styles.upcomingDesc}>{up.desc}</Text>
+              <Text style={styles.bentoTitle}>Undangan Rapat</Text>
+              <Text style={styles.bentoMeta}>3 Undangan • 1 Terjadwal</Text>
+              <View style={styles.tagChip}>
+                <Text style={styles.tagChipText}>Softfile & Drive</Text>
               </View>
-              <StatusBadge label="Segera Hadir" tone="warning" />
+            </TouchableOpacity>
+
+            {/* Card 2: Foto Rapat (Tall Soft Peach) */}
+            <TouchableOpacity
+              style={[styles.bentoCard, styles.cardPeach, styles.cardTall]}
+              onPress={() => onOpenModule('manajemen-rapat', 'foto')}
+              activeOpacity={0.8}
+            >
+              <View>
+                <Text style={styles.bentoTitle}>Foto Rapat</Text>
+                <Text style={styles.bentoMeta}>2 Dokumentasi</Text>
+              </View>
+
+              <View style={styles.illustrationBox}>
+                <View style={styles.illustrationCircle}>
+                  <Ionicons
+                    name="camera"
+                    size={32}
+                    color={colors.secondary}
+                  />
+                </View>
+                <Text style={styles.illustrationCaption}>
+                  Galeri kegiatan dekanat
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* Right Column */}
+          <View style={styles.bentoCol}>
+            {/* Card 3: Daftar Hadir (Soft Peach) */}
+            <TouchableOpacity
+              style={[styles.bentoCard, styles.cardPeach]}
+              onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.cardIconPeach}>
+                <Ionicons
+                  name="people-outline"
+                  size={20}
+                  color={colors.primary}
+                />
+              </View>
+              <Text style={styles.bentoTitle}>Daftar Hadir</Text>
+              <Text style={styles.bentoMeta}>83% Kehadiran</Text>
+            </TouchableOpacity>
+
+            {/* Card 4: Notulensi Rapat (White) */}
+            <TouchableOpacity
+              style={[styles.bentoCard, styles.cardWhite]}
+              onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.cardIconLight}>
+                <Ionicons
+                  name="document-text-outline"
+                  size={20}
+                  color={colors.primary}
+                />
+              </View>
+              <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
+              <Text style={styles.bentoMeta}>1/2 Tindak Lanjut</Text>
+            </TouchableOpacity>
+
+            {/* Card 5: Click to View More Modules (Deep Teal) */}
+            <TouchableOpacity
+              style={[styles.bentoCard, styles.cardDark]}
+              onPress={onOpenModulesCatalog}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.bentoTitleDark}>Modul Lainnya</Text>
+              <Text style={styles.bentoMetaDark}>
+                {modules.length} aktif • +3 segera
+              </Text>
+              <View style={styles.darkArrowRow}>
+                <Text style={styles.darkArrowText}>Lihat Katalog</Text>
+                <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Modal Detail Visi & Misi Fakultas */}
+      <Modal visible={visiModalVisible} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Visi & Misi Fakultas</Text>
+              <TouchableOpacity onPress={() => setVisiModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
             </View>
-          </Card>
-        ))}
-      </View>
-    </ScrollView>
+
+            <ScrollView contentContainerStyle={styles.modalBody}>
+              <View style={styles.modalVisiBox}>
+                <Text style={styles.modalSectionLabel}>VISI FAKULTAS</Text>
+                <Text style={styles.modalVisiText}>{visiMisiData.visi}</Text>
+              </View>
+
+              <Text style={styles.modalSectionLabel}>MISI FAKULTAS</Text>
+              {visiMisiData.misiLengkap.map((misi, index) => (
+                <View key={misi} style={styles.misiItem}>
+                  <View style={styles.misiNumBadge}>
+                    <Text style={styles.misiNumText}>{index + 1}</Text>
+                  </View>
+                  <Text style={styles.misiItemText}>{misi}</Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   content: {
     padding: spacing.lg,
-    gap: spacing.md,
-    paddingBottom: 28,
+    gap: spacing.lg,
+    paddingBottom: 32,
   },
-  hero: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  heroTopRow: {
+  topHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingTop: spacing.xs,
   },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.full,
-    backgroundColor: '#1D4ED8',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#fff',
-    fontSize: 16,
+  heroHeading: {
+    fontSize: 27,
     fontWeight: '800',
+    color: colors.primary,
+    lineHeight: 34,
   },
-  heroUser: { flex: 1 },
-  heroGreeting: {
-    fontSize: 12,
-    color: '#93C5FD',
-    fontWeight: '600',
-  },
-  heroFaculty: {
-    fontSize: 15,
-    color: '#FFFFFF',
-    fontWeight: '700',
-    marginTop: 2,
+  heroHeadingAccent: {
+    color: colors.secondary,
   },
   bellBtn: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
   },
   bellDot: {
     position: 'absolute',
-    top: 8,
-    right: 9,
+    top: 10,
+    right: 11,
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F59E0B',
+    backgroundColor: colors.secondary,
   },
-  heroDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-  },
-  heroBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  heroCard: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
     gap: spacing.sm,
+    overflow: 'hidden',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 5,
   },
-  appTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#fff',
+  heroCardDecoCircle: {
+    position: 'absolute',
+    right: -35,
+    top: -35,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  appSubtitle: {
-    fontSize: 12,
-    color: '#CBD5E1',
-    marginTop: 2,
-  },
-  activeBadge: {
+  visiBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: spacing.sm,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.full,
   },
-  activeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#34D399',
-  },
-  activeBadgeText: {
-    color: '#fff',
+  visiBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    color: '#FDE68A',
   },
-  searchWrap: {
+  visiText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 28,
+    marginTop: 4,
+  },
+  misiText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: '#D9E4EA',
+    lineHeight: 22,
+    marginTop: 2,
+  },
+  heroCardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
   },
-  searchInput: {
-    flex: 1,
+  ctaPill: {
+    backgroundColor: colors.secondary,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: radius.full,
+  },
+  ctaPillText: {
+    color: '#FFFFFF',
     fontSize: 13,
-    color: colors.textPrimary,
-    paddingVertical: 0,
+    fontWeight: '800',
+  },
+  periodeText: {
+    fontSize: 12,
+    color: '#9FB3BF',
+    fontWeight: '600',
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.xs,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 20,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.primary,
   },
-  sectionHint: {
-    fontSize: 12,
-    color: colors.textMuted,
+  sectionLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.secondary,
   },
-  kpiGrid: {
+  bentoGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.md,
+    alignItems: 'flex-start',
   },
-  kpiCard: {
-    width: '48.5%',
-    padding: spacing.md,
-    gap: 4,
+  bentoCol: {
+    flex: 1,
+    gap: spacing.md,
   },
-  kpiIconWrap: {
-    width: 34,
-    height: 34,
+  bentoCard: {
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    gap: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  cardWhite: {
+    backgroundColor: colors.surface,
+  },
+  cardPeach: {
+    backgroundColor: colors.peach,
+  },
+  cardDark: {
+    backgroundColor: colors.primary,
+  },
+  cardTall: {
+    minHeight: 190,
+    justifyContent: 'space-between',
+  },
+  cardIconLight: {
+    width: 38,
+    height: 38,
     borderRadius: radius.sm,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
-  kpiValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  kpiLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  kpiSub: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  moduleCard: {
-    gap: spacing.md,
-  },
-  moduleHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  moduleIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
+  cardIconPeach: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: 'rgba(255,255,255,0.65)',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 4,
   },
-  moduleInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  moduleTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
-  moduleTitle: {
-    fontSize: 16,
+  bentoTitle: {
+    fontSize: 15,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.primary,
   },
-  moduleSubtitle: {
+  bentoMeta: {
     fontSize: 12,
     color: colors.textSecondary,
-    lineHeight: 17,
+    fontWeight: '500',
   },
-  subMenuGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
+  tagChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.secondaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    marginTop: 4,
+  },
+  tagChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.warning,
+  },
+  illustrationBox: {
+    alignItems: 'center',
+    gap: 8,
     paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
-  subMenuTile: {
-    width: '48.5%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 10,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  subMenuIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+  illustrationCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(255,255,255,0.78)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  subMenuLabel: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  upcomingList: {
-    gap: spacing.xs,
-  },
-  upcomingCard: {
-    padding: spacing.md,
-  },
-  upcomingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  upcomingIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  upcomingTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  upcomingDesc: {
+  illustrationCaption: {
     fontSize: 11,
     color: colors.textSecondary,
-    marginTop: 1,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  bentoTitleDark: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  bentoMetaDark: {
+    fontSize: 12,
+    color: '#B8CBD4',
+  },
+  darkArrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+  },
+  darkArrowText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.secondary,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 43, 54, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.xl,
+    maxHeight: '82%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  modalBody: {
+    gap: spacing.md,
+    paddingBottom: 24,
+  },
+  modalVisiBox: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    gap: 6,
+  },
+  modalSectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    color: colors.secondary,
+  },
+  modalVisiText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 26,
+  },
+  misiItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: colors.background,
+    padding: spacing.md,
+    borderRadius: radius.sm,
+  },
+  misiNumBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  misiNumText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  misiItemText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
+    lineHeight: 20,
   },
 });

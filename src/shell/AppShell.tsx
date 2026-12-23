@@ -22,7 +22,25 @@ interface ActiveRoute {
   subMenuId?: string;
 }
 
-type ShellTab = 'home' | 'rapat' | 'profile';
+type ShellTab = 'home' | 'modules' | 'profile';
+
+const upcomingModules = [
+  {
+    title: 'Capaian IKU Dekan',
+    desc: 'Monitoring indikator kinerja utama fakultas',
+    icon: 'stats-chart-outline' as const,
+  },
+  {
+    title: 'Disposisi & Surat',
+    desc: 'Alur persetujuan surat masuk & keluar',
+    icon: 'document-text-outline' as const,
+  },
+  {
+    title: 'Serapan Anggaran',
+    desc: 'Realisasi RKAT per program studi',
+    icon: 'wallet-outline' as const,
+  },
+];
 
 export function AppShell() {
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
@@ -39,8 +57,53 @@ export function AppShell() {
     setActiveRoute({ moduleId, subMenuId });
   };
 
+  const renderModulesTab = () => (
+    <ScrollView contentContainerStyle={styles.tabContent}>
+      <Text style={styles.tabTitle}>Katalog Modul SIKD</Text>
+      <Text style={styles.tabSubtitle}>
+        Semua menu terdaftar melalui sistem modular dan dapat terus bertambah.
+      </Text>
+
+      {enabledModules.map((mod) => (
+        <Card key={mod.id} accentColor={mod.accentColor} style={styles.modCard}>
+          <TouchableOpacity
+            style={styles.modRow}
+            onPress={() => openModule(mod.id)}
+          >
+            <View style={styles.modIcon}>
+              <Ionicons name={mod.icon} size={22} color={mod.accentColor} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modTitle}>{mod.title}</Text>
+              <Text style={styles.modDesc}>{mod.subtitle}</Text>
+            </View>
+            <StatusBadge label="Aktif" tone="success" />
+          </TouchableOpacity>
+        </Card>
+      ))}
+
+      <Text style={[styles.tabSubtitle, { marginTop: spacing.md }]}>
+        Modul dalam Rencana Pengembangan
+      </Text>
+      {upcomingModules.map((up) => (
+        <Card key={up.title} style={styles.modCard}>
+          <View style={styles.modRow}>
+            <View style={styles.modIconMuted}>
+              <Ionicons name={up.icon} size={20} color={colors.textSecondary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modTitle}>{up.title}</Text>
+              <Text style={styles.modDesc}>{up.desc}</Text>
+            </View>
+            <StatusBadge label="Segera" tone="warning" />
+          </View>
+        </Card>
+      ))}
+    </ScrollView>
+  );
+
   const renderProfileTab = () => (
-    <ScrollView contentContainerStyle={styles.profileContent}>
+    <ScrollView contentContainerStyle={styles.tabContent}>
       <Card style={styles.profileHero}>
         <View style={styles.profileAvatar}>
           <Text style={styles.profileAvatarText}>AF</Text>
@@ -58,7 +121,9 @@ export function AppShell() {
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoKey}>Arsitektur</Text>
-          <Text style={styles.infoVal}>Modular Registry ({enabledModules.length} aktif)</Text>
+          <Text style={styles.infoVal}>
+            Modular Registry ({enabledModules.length} aktif)
+          </Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoKey}>Kanal Preview</Text>
@@ -69,7 +134,10 @@ export function AppShell() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
       {ActiveComponent && activeRoute ? (
         <ActiveComponent
           initialSubMenuId={activeRoute.subMenuId}
@@ -85,7 +153,10 @@ export function AppShell() {
               <DashboardScreen
                 modules={enabledModules}
                 onOpenModule={openModule}
+                onOpenModulesCatalog={() => setShellTab('modules')}
               />
+            ) : shellTab === 'modules' ? (
+              renderModulesTab()
             ) : (
               renderProfileTab()
             )}
@@ -97,18 +168,11 @@ export function AppShell() {
               onPress={() => setShellTab('home')}
             >
               <Ionicons
-                name={shellTab === 'home' ? 'home' : 'home-outline'}
+                name={shellTab === 'home' ? 'grid' : 'grid-outline'}
                 size={21}
                 color={shellTab === 'home' ? colors.primary : colors.textMuted}
               />
-              <Text
-                style={[
-                  styles.bottomLabel,
-                  shellTab === 'home' && styles.bottomLabelActive,
-                ]}
-              >
-                Beranda
-              </Text>
+              {shellTab === 'home' ? <View style={styles.activeDot} /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -117,10 +181,33 @@ export function AppShell() {
             >
               <Ionicons
                 name="calendar-outline"
-                size={21}
+                size={22}
                 color={colors.textMuted}
               />
-              <Text style={styles.bottomLabel}>Rapat</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.centerFab}
+              onPress={() => openModule('manajemen-rapat', 'undangan')}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="add" size={26} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.bottomTab}
+              onPress={() => setShellTab('modules')}
+            >
+              <Ionicons
+                name={shellTab === 'modules' ? 'layers' : 'layers-outline'}
+                size={22}
+                color={
+                  shellTab === 'modules' ? colors.primary : colors.textMuted
+                }
+              />
+              {shellTab === 'modules' ? (
+                <View style={styles.activeDot} />
+              ) : null}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -129,17 +216,14 @@ export function AppShell() {
             >
               <Ionicons
                 name={shellTab === 'profile' ? 'person' : 'person-outline'}
-                size={21}
-                color={shellTab === 'profile' ? colors.primary : colors.textMuted}
+                size={22}
+                color={
+                  shellTab === 'profile' ? colors.primary : colors.textMuted
+                }
               />
-              <Text
-                style={[
-                  styles.bottomLabel,
-                  shellTab === 'profile' && styles.bottomLabelActive,
-                ]}
-              >
-                Profil
-              </Text>
+              {shellTab === 'profile' ? (
+                <View style={styles.activeDot} />
+              ) : null}
             </TouchableOpacity>
           </View>
         </View>
@@ -161,30 +245,88 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
     paddingHorizontal: spacing.lg,
   },
   bottomTab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    height: 40,
+    gap: 4,
   },
-  bottomLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
+  activeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.primary,
   },
-  bottomLabelActive: {
-    color: colors.primary,
-    fontWeight: '700',
+  centerFab: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: spacing.sm,
+    shadowColor: colors.secondary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  profileContent: {
+  tabContent: {
     padding: spacing.lg,
     gap: spacing.md,
+    paddingBottom: 28,
+  },
+  tabTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  tabSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  modCard: {
+    padding: spacing.md,
+  },
+  modRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  modIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modIconMuted: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.sm,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  modDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
   profileHero: {
     alignItems: 'center',
