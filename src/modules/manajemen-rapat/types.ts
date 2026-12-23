@@ -1,5 +1,14 @@
 export type MeetingStatus = 'Terjadwal' | 'Berlangsung' | 'Selesai' | 'Dibatalkan';
 
+export type AttachmentSource = 'file' | 'drive';
+
+export interface InvitationAttachment {
+  source: AttachmentSource;
+  label: string;
+  uriOrUrl: string;
+  mimeType?: string;
+}
+
 export interface MeetingInvitation {
   id: string;
   nomorSurat: string;
@@ -11,6 +20,7 @@ export interface MeetingInvitation {
   agenda: string;
   status: MeetingStatus;
   jumlahUndangan: number;
+  lampiran?: InvitationAttachment;
 }
 
 export type AttendanceStatus = 'Hadir' | 'Izin' | 'Tidak Hadir' | 'Belum Konfirmasi';

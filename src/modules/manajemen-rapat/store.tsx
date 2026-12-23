@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import type {
   AttendanceRecord,
   AttendanceStatus,
+  InvitationAttachment,
   MeetingInvitation,
   MeetingMinutes,
   MeetingPhoto,
@@ -15,6 +16,10 @@ interface ManajemenRapatContextValue {
   minutes: MeetingMinutes[];
   addInvitation: (input: Omit<MeetingInvitation, 'id'>) => void;
   updateInvitationStatus: (id: string, status: MeetingStatus) => void;
+  updateInvitationAttachment: (
+    id: string,
+    lampiran: InvitationAttachment | undefined
+  ) => void;
   updateAttendanceStatus: (recordId: string, status: AttendanceStatus) => void;
   addParticipant: (meetingId: string, nama: string, jabatan: string) => void;
   addPhoto: (meetingId: string, uri: string, caption: string) => void;
@@ -34,6 +39,11 @@ const initialInvitations: MeetingInvitation[] = [
     agenda: 'Evaluasi capaian IKU 2026, serapan anggaran, dan persiapan akreditasi prodi.',
     status: 'Terjadwal',
     jumlahUndangan: 12,
+    lampiran: {
+      source: 'drive',
+      label: 'Surat_Undangan_Rakor_TW4.pdf (Google Drive)',
+      uriOrUrl: 'https://drive.google.com/file/d/contoh-undangan-rakor-tw4/view',
+    },
   },
   {
     id: 'rapat-2',
@@ -46,6 +56,12 @@ const initialInvitations: MeetingInvitation[] = [
     agenda: 'Review RPS semester genap dan konversi SKS program magang industri.',
     status: 'Selesai',
     jumlahUndangan: 18,
+    lampiran: {
+      source: 'file',
+      label: 'Undangan_Evaluasi_Kurikulum_MBKM.pdf',
+      uriOrUrl: 'file:///dokumen/Undangan_Evaluasi_Kurikulum_MBKM.pdf',
+      mimeType: 'application/pdf',
+    },
   },
   {
     id: 'rapat-3',
@@ -182,6 +198,15 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     );
   };
 
+  const updateInvitationAttachment = (
+    id: string,
+    lampiran: InvitationAttachment | undefined
+  ) => {
+    setInvitations((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, lampiran } : item))
+    );
+  };
+
   const updateAttendanceStatus = (recordId: string, status: AttendanceStatus) => {
     const now = new Date();
     const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
@@ -285,6 +310,7 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
         minutes,
         addInvitation,
         updateInvitationStatus,
+        updateInvitationAttachment,
         updateAttendanceStatus,
         addParticipant,
         addPhoto,
