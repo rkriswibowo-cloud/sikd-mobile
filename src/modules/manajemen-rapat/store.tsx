@@ -15,6 +15,11 @@ interface ManajemenRapatContextValue {
   photos: MeetingPhoto[];
   minutes: MeetingMinutes[];
   addInvitation: (input: Omit<MeetingInvitation, 'id'>) => void;
+  updateInvitation: (
+    id: string,
+    patch: Partial<Omit<MeetingInvitation, 'id'>>
+  ) => void;
+  deleteInvitation: (id: string) => void;
   updateInvitationStatus: (id: string, status: MeetingStatus) => void;
   updateInvitationAttachment: (
     id: string,
@@ -22,7 +27,9 @@ interface ManajemenRapatContextValue {
   ) => void;
   updateAttendanceStatus: (recordId: string, status: AttendanceStatus) => void;
   addParticipant: (meetingId: string, nama: string, jabatan: string) => void;
+  deleteParticipant: (recordId: string) => void;
   addPhoto: (meetingId: string, uri: string, caption: string) => void;
+  deletePhoto: (photoId: string) => void;
   toggleActionItem: (minutesId: string, actionId: string) => void;
   saveMinutesSummary: (meetingId: string, notulis: string, ringkasan: string, keputusanBaru?: string) => void;
 }
@@ -192,6 +199,22 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     setInvitations((prev) => [newItem, ...prev]);
   };
 
+  const updateInvitation = (
+    id: string,
+    patch: Partial<Omit<MeetingInvitation, 'id'>>
+  ) => {
+    setInvitations((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+    );
+  };
+
+  const deleteInvitation = (id: string) => {
+    setInvitations((prev) => prev.filter((item) => item.id !== id));
+    setAttendance((prev) => prev.filter((rec) => rec.meetingId !== id));
+    setPhotos((prev) => prev.filter((p) => p.meetingId !== id));
+    setMinutes((prev) => prev.filter((m) => m.meetingId !== id));
+  };
+
   const updateInvitationStatus = (id: string, status: MeetingStatus) => {
     setInvitations((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
@@ -237,6 +260,10 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     setAttendance((prev) => [newRec, ...prev]);
   };
 
+  const deleteParticipant = (recordId: string) => {
+    setAttendance((prev) => prev.filter((rec) => rec.id !== recordId));
+  };
+
   const addPhoto = (meetingId: string, uri: string, caption: string) => {
     const newPhoto: MeetingPhoto = {
       id: `foto-${Date.now()}`,
@@ -247,6 +274,10 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
       uploadedBy: 'Admin Dekanat',
     };
     setPhotos((prev) => [newPhoto, ...prev]);
+  };
+
+  const deletePhoto = (photoId: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
   };
 
   const toggleActionItem = (minutesId: string, actionId: string) => {
@@ -309,11 +340,15 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
         photos,
         minutes,
         addInvitation,
+        updateInvitation,
+        deleteInvitation,
         updateInvitationStatus,
         updateInvitationAttachment,
         updateAttendanceStatus,
         addParticipant,
+        deleteParticipant,
         addPhoto,
+        deletePhoto,
         toggleActionItem,
         saveMinutesSummary,
       }}

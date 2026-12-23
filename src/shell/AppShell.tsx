@@ -26,19 +26,19 @@ type ShellTab = 'home' | 'modules' | 'profile';
 
 const upcomingModules = [
   {
-    title: 'Capaian IKU Dekan',
-    desc: 'Monitoring indikator kinerja utama fakultas',
-    icon: 'stats-chart-outline' as const,
+    title: 'Renstra Fakultas',
+    desc: 'Rencana strategis jangka menengah fakultas',
+    icon: 'compass-outline' as const,
   },
   {
-    title: 'Disposisi & Surat',
-    desc: 'Alur persetujuan surat masuk & keluar',
-    icon: 'document-text-outline' as const,
+    title: 'Renop Fakultas',
+    desc: 'Rencana operasional tahunan dan target kinerja',
+    icon: 'clipboard-outline' as const,
   },
   {
-    title: 'Serapan Anggaran',
-    desc: 'Realisasi RKAT per program studi',
-    icon: 'wallet-outline' as const,
+    title: 'Program Kerja',
+    desc: 'Perencanaan dan realisasi program kerja dekanat',
+    icon: 'briefcase-outline' as const,
   },
 ];
 
@@ -61,7 +61,7 @@ export function AppShell() {
     <ScrollView contentContainerStyle={styles.tabContent}>
       <Text style={styles.tabTitle}>Katalog Modul SIKD</Text>
       <Text style={styles.tabSubtitle}>
-        Semua menu terdaftar melalui sistem modular dan dapat terus bertambah.
+        Modul aktif dan modul yang akan ditambahkan secara bertahap.
       </Text>
 
       {enabledModules.map((mod) => (
@@ -83,7 +83,7 @@ export function AppShell() {
       ))}
 
       <Text style={[styles.tabSubtitle, { marginTop: spacing.md }]}>
-        Modul dalam Rencana Pengembangan
+        Modul Mendatang (Coming Soon)
       </Text>
       {upcomingModules.map((up) => (
         <Card key={up.title} style={styles.modCard}>
@@ -95,7 +95,7 @@ export function AppShell() {
               <Text style={styles.modTitle}>{up.title}</Text>
               <Text style={styles.modDesc}>{up.desc}</Text>
             </View>
-            <StatusBadge label="Segera" tone="warning" />
+            <StatusBadge label="Coming Soon" tone="warning" />
           </View>
         </Card>
       ))}
@@ -172,7 +172,14 @@ export function AppShell() {
                 size={21}
                 color={shellTab === 'home' ? colors.primary : colors.textMuted}
               />
-              {shellTab === 'home' ? <View style={styles.activeDot} /> : null}
+              <Text
+                style={[
+                  styles.bottomLabel,
+                  shellTab === 'home' && styles.bottomLabelActive,
+                ]}
+              >
+                Beranda
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -181,17 +188,10 @@ export function AppShell() {
             >
               <Ionicons
                 name="calendar-outline"
-                size={22}
+                size={21}
                 color={colors.textMuted}
               />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.centerFab}
-              onPress={() => openModule('manajemen-rapat', 'undangan')}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="add" size={26} color="#FFFFFF" />
+              <Text style={styles.bottomLabel}>Rapat</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -200,14 +200,19 @@ export function AppShell() {
             >
               <Ionicons
                 name={shellTab === 'modules' ? 'layers' : 'layers-outline'}
-                size={22}
+                size={21}
                 color={
                   shellTab === 'modules' ? colors.primary : colors.textMuted
                 }
               />
-              {shellTab === 'modules' ? (
-                <View style={styles.activeDot} />
-              ) : null}
+              <Text
+                style={[
+                  styles.bottomLabel,
+                  shellTab === 'modules' && styles.bottomLabelActive,
+                ]}
+              >
+                Modul
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -216,14 +221,19 @@ export function AppShell() {
             >
               <Ionicons
                 name={shellTab === 'profile' ? 'person' : 'person-outline'}
-                size={22}
+                size={21}
                 color={
                   shellTab === 'profile' ? colors.primary : colors.textMuted
                 }
               />
-              {shellTab === 'profile' ? (
-                <View style={styles.activeDot} />
-              ) : null}
+              <Text
+                style={[
+                  styles.bottomLabel,
+                  shellTab === 'profile' && styles.bottomLabelActive,
+                ]}
+              >
+                Profil
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -249,35 +259,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   bottomTab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    height: 40,
-    gap: 4,
+    gap: 3,
   },
-  activeDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.primary,
+  bottomLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textMuted,
   },
-  centerFab: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: spacing.sm,
-    shadowColor: colors.secondary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 4,
+  bottomLabelActive: {
+    color: colors.primary,
+    fontWeight: '700',
   },
   tabContent: {
     padding: spacing.lg,

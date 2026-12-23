@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -35,20 +35,32 @@ const filterOptions: Array<'Semua' | MeetingStatus> = [
   'Terjadwal',
   'Berlangsung',
   'Selesai',
+  'Dibatalkan',
+];
+
+const statusChoices: MeetingStatus[] = [
+  'Terjadwal',
+  'Berlangsung',
+  'Selesai',
+  'Dibatalkan',
 ];
 
 export function UndanganRapatTab() {
   const {
     invitations,
     addInvitation,
+    updateInvitation,
+    deleteInvitation,
     updateInvitationStatus,
-    updateInvitationAttachment,
   } = useManajemenRapat();
 
   const [filter, setFilter] = useState<'Semua' | MeetingStatus>('Semua');
-  const [modalVisible, setModalVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Form state untuk undangan baru
+  // Modal Create / Edit state
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   const [judul, setJudul] = useState('');
   const [nomorSurat, setNomorSurat] = useState('');
   const [tanggal, setTanggal] = useState('');
@@ -56,25 +68,80 @@ export function UndanganRapatTab() {
   const [lokasi, setLokasi] = useState('');
   const [pimpinanRapat, setPimpinanRapat] = useState('');
   const [agenda, setAgenda] = useState('');
+  const [jumlahUndangan, setJumlahUndangan] = useState('10');
+  const [status, setStatus] = useState<MeetingStatus>('Terjadwal');
 
-  // Attachment state untuk modal buat undangan
   const [attachMode, setAttachMode] = useState<'none' | AttachmentSource>('none');
   const [pickedFile, setPickedFile] = useState<InvitationAttachment | null>(null);
   const [driveUrl, setDriveUrl] = useState('');
   const [driveLabel, setDriveLabel] = useState('');
 
-  // Modal khusus edit lampiran pada undangan yang sudah ada
-  const [editingAttachmentFor, setEditingAttachmentFor] =
-    useState<MeetingInvitation | null>(null);
-  const [editMode, setEditMode] = useState<AttachmentSource>('file');
-  const [editFile, setEditFile] = useState<InvitationAttachment | null>(null);
-  const [editDriveUrl, setEditDriveUrl] = useState('');
-  const [editDriveLabel, setEditDriveLabel] = useState('');
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return invitations.filter((item) => {
+      const matchStatus = filter === 'Semua' || item.status === filter;
+      const matchQuery =
+        !q ||
+        item.judul.toLowerCase().includes(q) ||
+        item.nomorSurat.toLowerCase().includes(q) ||
+        item.pimpinanRapat.toLowerCase().includes(q);
+      return matchStatus && matchQuery;
+    });
+  }, [invitations, filter, searchQuery]);
 
-  const filtered =
-    filter === 'Semua'
-      ? invitations
-      : invitations.filter((item) => item.status === filter);
+  const resetForm = () => {
+    setEditingId(null);
+    setJudul('');
+    setNomorSurat('');
+    setTanggal('');
+    setWaktu('');
+    setLokasi('');
+    setPimpinanRapat('');
+    setAgenda('');
+    setJumlahUndangan('10');
+    setStatus('Terjadwal');
+    setAttachMode('none');
+    setPickedFile(null);
+    setDriveUrl('');
+    setDriveLabel('');
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setModalVisible(true);
+  };
+
+  const openEditModal = (item: MeetingInvitation) => {
+    setEditingId(item.id);
+    setJudul(item.judul);
+    setNomorSurat(item.nomorSurat);
+    setTanggal(item.tanggal);
+    setWaktu(item.waktu);
+    setLokasi(item.lokasi);
+    setPimpinanRapat(item.pimpinanRapat);
+    setAgenda(item.agenda);
+    setJumlahUndangan(String(item.jumlahUndangan));
+    setStatus(item.status);
+
+    if (item.lampiran?.source === 'file') {
+      setAttachMode('file');
+      setPickedFile(item.lampiran);
+      setDriveUrl('');
+      setDriveLabel('');
+    } else if (item.lampiran?.source === 'drive') {
+      setAttachMode('drive');
+      setDriveUrl(item.lampiran.uriOrUrl);
+      setDriveLabel(item.lampiran.label);
+      setPickedFile(null);
+    } else {
+      setAttachMode('none');
+      setPickedFile(null);
+      setDriveUrl('');
+      setDriveLabel('');
+    }
+
+    setModalVisible(true);
+  };
 
   const pickSoftfile = async (
     onPicked: (att: InvitationAttachment) => void
@@ -155,8 +222,11 @@ export function UndanganRapatTab() {
     );
   };
 
-  const handleCreate = () => {
-    if (!judul.trim()) return;
+  const handleSave = () => {
+    if (!judul.trim()) {
+      Alert.alert('Validasi', 'Judul rapat / surat undangan wajib diisi.');
+      return;
+    }
 
     let lampiran: InvitationAttachment | undefined;
     if (attachMode === 'file' && pickedFile) {
@@ -166,7 +236,8 @@ export function UndanganRapatTab() {
       if (!lampiran) return;
     }
 
-    addInvitation({
+    const parsedCount = parseInt(jumlahUndangan, 10);
+    const payload = {
       nomorSurat: nomorSurat.trim() || '045/UN.FK/UND/XII/2026',
       judul: judul.trim(),
       tanggal: tanggal.trim() || '28 Des 2026',
@@ -174,64 +245,60 @@ export function UndanganRapatTab() {
       lokasi: lokasi.trim() || 'Ruang Sidang Dekanat',
       pimpinanRapat: pimpinanRapat.trim() || 'Dekan Fakultas',
       agenda: agenda.trim() || 'Pembahasan agenda kinerja fakultas.',
-      status: 'Terjadwal',
-      jumlahUndangan: 10,
+      status,
+      jumlahUndangan: Number.isNaN(parsedCount) ? 10 : parsedCount,
       lampiran,
-    });
+    };
 
-    setJudul('');
-    setNomorSurat('');
-    setTanggal('');
-    setWaktu('');
-    setLokasi('');
-    setPimpinanRapat('');
-    setAgenda('');
-    setAttachMode('none');
-    setPickedFile(null);
-    setDriveUrl('');
-    setDriveLabel('');
+    if (editingId) {
+      updateInvitation(editingId, payload);
+    } else {
+      addInvitation(payload);
+    }
+
+    resetForm();
     setModalVisible(false);
   };
 
-  const openAttachmentEditor = (item: MeetingInvitation) => {
-    setEditingAttachmentFor(item);
-    if (item.lampiran?.source === 'drive') {
-      setEditMode('drive');
-      setEditDriveUrl(item.lampiran.uriOrUrl);
-      setEditDriveLabel(item.lampiran.label);
-      setEditFile(null);
-    } else if (item.lampiran?.source === 'file') {
-      setEditMode('file');
-      setEditFile(item.lampiran);
-      setEditDriveUrl('');
-      setEditDriveLabel('');
-    } else {
-      setEditMode('file');
-      setEditFile(null);
-      setEditDriveUrl('');
-      setEditDriveLabel('');
-    }
-  };
-
-  const handleSaveAttachmentEdit = () => {
-    if (!editingAttachmentFor) return;
-    if (editMode === 'file') {
-      if (!editFile) {
-        Alert.alert('Pilih File', 'Silakan pilih softfile undangan terlebih dahulu.');
-        return;
-      }
-      updateInvitationAttachment(editingAttachmentFor.id, editFile);
-    } else {
-      const att = buildDriveAttachment(editDriveUrl, editDriveLabel);
-      if (!att) return;
-      updateInvitationAttachment(editingAttachmentFor.id, att);
-    }
-    setEditingAttachmentFor(null);
+  const confirmDelete = (item: MeetingInvitation) => {
+    Alert.alert(
+      'Hapus Undangan',
+      `Yakin ingin menghapus "${item.judul}" (${item.nomorSurat})?`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: () => deleteInvitation(item.id),
+        },
+      ]
+    );
   };
 
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
+        {/* Search Bar */}
+        <View style={styles.searchWrap}>
+          <Ionicons name="search-outline" size={17} color={colors.textMuted} />
+          <TextInput
+            placeholder="Cari nomor surat, judul, atau pimpinan..."
+            placeholderTextColor={colors.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={styles.searchInput}
+          />
+          {searchQuery ? (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons
+                name="close-circle"
+                size={17}
+                color={colors.textMuted}
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
         <View style={styles.topRow}>
           <ScrollView
             horizontal
@@ -259,137 +326,163 @@ export function UndanganRapatTab() {
             })}
           </ScrollView>
 
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => setModalVisible(true)}
-          >
+          <TouchableOpacity style={styles.addBtn} onPress={openCreateModal}>
             <Ionicons name="add" size={18} color="#fff" />
             <Text style={styles.addBtnText}>Buat</Text>
           </TouchableOpacity>
         </View>
 
-        {filtered.map((item) => (
-          <Card key={item.id} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.nomorSurat}>{item.nomorSurat}</Text>
-              <StatusBadge label={item.status} tone={statusTone[item.status]} />
-            </View>
-            <Text style={styles.judul}>{item.judul}</Text>
-            <Text style={styles.agenda}>{item.agenda}</Text>
-
-            <View style={styles.metaList}>
-              <View style={styles.metaRow}>
-                <Ionicons
-                  name="calendar-outline"
-                  size={15}
-                  color={colors.textSecondary}
-                />
-                <Text style={styles.metaText}>
-                  {item.tanggal} • {item.waktu}
-                </Text>
+        {filtered.length === 0 ? (
+          <Card style={styles.emptyCard}>
+            <Ionicons
+              name="document-text-outline"
+              size={34}
+              color={colors.textMuted}
+            />
+            <Text style={styles.emptyTitle}>Tidak ada surat undangan</Text>
+            <Text style={styles.emptySubtitle}>
+              Ketuk tombol "+ Buat" untuk menambahkan undangan rapat baru.
+            </Text>
+          </Card>
+        ) : (
+          filtered.map((item) => (
+            <Card key={item.id} style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.nomorSurat}>{item.nomorSurat}</Text>
+                <StatusBadge label={item.status} tone={statusTone[item.status]} />
               </View>
-              <View style={styles.metaRow}>
-                <Ionicons
-                  name="location-outline"
-                  size={15}
-                  color={colors.textSecondary}
-                />
-                <Text style={styles.metaText}>{item.lokasi}</Text>
-              </View>
-              <View style={styles.metaRow}>
-                <Ionicons
-                  name="person-outline"
-                  size={15}
-                  color={colors.textSecondary}
-                />
-                <Text style={styles.metaText}>{item.pimpinanRapat}</Text>
-              </View>
-            </View>
+              <Text style={styles.judul}>{item.judul}</Text>
+              <Text style={styles.agenda}>{item.agenda}</Text>
 
-            {item.lampiran ? (
-              <TouchableOpacity
-                style={styles.attachmentBox}
-                onPress={() => handleOpenAttachment(item.lampiran!)}
-              >
-                <Ionicons
-                  name={
-                    item.lampiran.source === 'drive'
-                      ? 'cloud-outline'
-                      : 'document-attach-outline'
-                  }
-                  size={18}
-                  color={colors.primary}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.attachmentLabel} numberOfLines={1}>
-                    {item.lampiran.label}
-                  </Text>
-                  <Text style={styles.attachmentSub} numberOfLines={1}>
-                    {item.lampiran.source === 'drive'
-                      ? 'Tautan Google Drive • Ketuk untuk buka'
-                      : 'Softfile Terlampir • Ketuk untuk detail'}
-                  </Text>
-                </View>
-                <Ionicons
-                  name="open-outline"
-                  size={16}
-                  color={colors.primaryMuted}
-                />
-              </TouchableOpacity>
-            ) : null}
-
-            <View style={styles.cardFooter}>
-              <Text style={styles.invitedCount}>
-                {item.jumlahUndangan} peserta diundang
-              </Text>
-              <View style={styles.actionRow}>
-                <TouchableOpacity
-                  style={styles.ghostBtn}
-                  onPress={() => openAttachmentEditor(item)}
-                >
+              <View style={styles.metaList}>
+                <View style={styles.metaRow}>
                   <Ionicons
-                    name="attach-outline"
-                    size={14}
+                    name="calendar-outline"
+                    size={15}
                     color={colors.textSecondary}
                   />
-                  <Text style={styles.ghostBtnText}>
-                    {item.lampiran ? 'Ganti File/URL' : 'Lampirkan'}
+                  <Text style={styles.metaText}>
+                    {item.tanggal} • {item.waktu}
                   </Text>
-                </TouchableOpacity>
-
-                {item.status === 'Terjadwal' && (
-                  <TouchableOpacity
-                    style={styles.secondaryBtn}
-                    onPress={() =>
-                      updateInvitationStatus(item.id, 'Berlangsung')
-                    }
-                  >
-                    <Text style={styles.secondaryBtnText}>Mulai Rapat</Text>
-                  </TouchableOpacity>
-                )}
-                {item.status === 'Berlangsung' && (
-                  <TouchableOpacity
-                    style={styles.primarySmallBtn}
-                    onPress={() => updateInvitationStatus(item.id, 'Selesai')}
-                  >
-                    <Text style={styles.primarySmallBtnText}>
-                      Tandai Selesai
-                    </Text>
-                  </TouchableOpacity>
-                )}
+                </View>
+                <View style={styles.metaRow}>
+                  <Ionicons
+                    name="location-outline"
+                    size={15}
+                    color={colors.textSecondary}
+                  />
+                  <Text style={styles.metaText}>{item.lokasi}</Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <Ionicons
+                    name="person-outline"
+                    size={15}
+                    color={colors.textSecondary}
+                  />
+                  <Text style={styles.metaText}>{item.pimpinanRapat}</Text>
+                </View>
               </View>
-            </View>
-          </Card>
-        ))}
+
+              {item.lampiran ? (
+                <TouchableOpacity
+                  style={styles.attachmentBox}
+                  onPress={() => handleOpenAttachment(item.lampiran!)}
+                >
+                  <Ionicons
+                    name={
+                      item.lampiran.source === 'drive'
+                        ? 'cloud-outline'
+                        : 'document-attach-outline'
+                    }
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.attachmentLabel} numberOfLines={1}>
+                      {item.lampiran.label}
+                    </Text>
+                    <Text style={styles.attachmentSub} numberOfLines={1}>
+                      {item.lampiran.source === 'drive'
+                        ? 'Tautan Google Drive • Ketuk untuk buka'
+                        : 'Softfile Terlampir • Ketuk untuk detail'}
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name="open-outline"
+                    size={16}
+                    color={colors.primaryMuted}
+                  />
+                </TouchableOpacity>
+              ) : null}
+
+              <View style={styles.cardFooter}>
+                <Text style={styles.invitedCount}>
+                  {item.jumlahUndangan} peserta diundang
+                </Text>
+                <View style={styles.actionRow}>
+                  <TouchableOpacity
+                    style={styles.ghostBtn}
+                    onPress={() => openEditModal(item)}
+                  >
+                    <Ionicons
+                      name="create-outline"
+                      size={14}
+                      color={colors.primary}
+                    />
+                    <Text style={styles.ghostBtnText}>Edit</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.deleteBtn}
+                    onPress={() => confirmDelete(item)}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={14}
+                      color={colors.danger}
+                    />
+                    <Text style={styles.deleteBtnText}>Hapus</Text>
+                  </TouchableOpacity>
+
+                  {item.status === 'Terjadwal' && (
+                    <TouchableOpacity
+                      style={styles.secondaryBtn}
+                      onPress={() =>
+                        updateInvitationStatus(item.id, 'Berlangsung')
+                      }
+                    >
+                      <Text style={styles.secondaryBtnText}>Mulai</Text>
+                    </TouchableOpacity>
+                  )}
+                  {item.status === 'Berlangsung' && (
+                    <TouchableOpacity
+                      style={styles.primarySmallBtn}
+                      onPress={() => updateInvitationStatus(item.id, 'Selesai')}
+                    >
+                      <Text style={styles.primarySmallBtnText}>Selesai</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            </Card>
+          ))
+        )}
       </ScrollView>
 
-      {/* Modal Buat Undangan Rapat */}
+      {/* Modal Create / Edit Undangan Rapat */}
       <Modal visible={modalVisible} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Buat Undangan Rapat</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <Text style={styles.modalTitle}>
+                {editingId ? 'Edit Undangan Rapat' : 'Buat Undangan Rapat'}
+              </Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setModalVisible(false);
+                  resetForm();
+                }}
+              >
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -402,35 +495,46 @@ export function UndanganRapatTab() {
                 style={styles.input}
               />
               <TextInput
-                placeholder="Nomor Surat (opsional)"
+                placeholder="Nomor Surat"
                 value={nomorSurat}
                 onChangeText={setNomorSurat}
                 style={styles.input}
               />
-              <TextInput
-                placeholder="Tanggal (mis. 28 Des 2026)"
-                value={tanggal}
-                onChangeText={setTanggal}
-                style={styles.input}
-              />
-              <TextInput
-                placeholder="Waktu (mis. 09:00 - 11:00 WIB)"
-                value={waktu}
-                onChangeText={setWaktu}
-                style={styles.input}
-              />
+              <View style={styles.rowInputs}>
+                <TextInput
+                  placeholder="Tanggal (28 Des 2026)"
+                  value={tanggal}
+                  onChangeText={setTanggal}
+                  style={[styles.input, { flex: 1 }]}
+                />
+                <TextInput
+                  placeholder="Waktu (09:00 WIB)"
+                  value={waktu}
+                  onChangeText={setWaktu}
+                  style={[styles.input, { flex: 1 }]}
+                />
+              </View>
               <TextInput
                 placeholder="Lokasi / Link Meeting"
                 value={lokasi}
                 onChangeText={setLokasi}
                 style={styles.input}
               />
-              <TextInput
-                placeholder="Pimpinan Rapat"
-                value={pimpinanRapat}
-                onChangeText={setPimpinanRapat}
-                style={styles.input}
-              />
+              <View style={styles.rowInputs}>
+                <TextInput
+                  placeholder="Pimpinan Rapat"
+                  value={pimpinanRapat}
+                  onChangeText={setPimpinanRapat}
+                  style={[styles.input, { flex: 2 }]}
+                />
+                <TextInput
+                  placeholder="Jml Peserta"
+                  value={jumlahUndangan}
+                  onChangeText={setJumlahUndangan}
+                  keyboardType="numeric"
+                  style={[styles.input, { flex: 1 }]}
+                />
+              </View>
               <TextInput
                 placeholder="Agenda Singkat"
                 value={agenda}
@@ -439,6 +543,32 @@ export function UndanganRapatTab() {
                 numberOfLines={3}
                 style={[styles.input, styles.textArea]}
               />
+
+              <Text style={styles.attachSectionTitle}>Status Rapat</Text>
+              <View style={styles.statusChoiceRow}>
+                {statusChoices.map((st) => {
+                  const active = status === st;
+                  return (
+                    <TouchableOpacity
+                      key={st}
+                      style={[
+                        styles.statusChoiceBtn,
+                        active && styles.modeBtnActive,
+                      ]}
+                      onPress={() => setStatus(st)}
+                    >
+                      <Text
+                        style={[
+                          styles.modeBtnText,
+                          active && styles.modeBtnTextActive,
+                        ]}
+                      >
+                        {st}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               <Text style={styles.attachSectionTitle}>
                 Dokumen Undangan (Opsional)
@@ -510,125 +640,12 @@ export function UndanganRapatTab() {
                 </View>
               ) : null}
 
-              <TouchableOpacity style={styles.submitBtn} onPress={handleCreate}>
-                <Text style={styles.submitBtnText}>Simpan Undangan</Text>
+              <TouchableOpacity style={styles.submitBtn} onPress={handleSave}>
+                <Text style={styles.submitBtnText}>
+                  {editingId ? 'Simpan Perubahan' : 'Simpan Undangan'}
+                </Text>
               </TouchableOpacity>
             </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal Lampirkan / Ganti File atau URL Drive */}
-      <Modal
-        visible={Boolean(editingAttachmentFor)}
-        animationType="slide"
-        transparent
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Lampiran Undangan</Text>
-              <TouchableOpacity onPress={() => setEditingAttachmentFor(null)}>
-                <Ionicons name="close" size={22} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.formGap}>
-              <View style={styles.modeRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.modeBtn,
-                    editMode === 'file' && styles.modeBtnActive,
-                  ]}
-                  onPress={() => setEditMode('file')}
-                >
-                  <Text
-                    style={[
-                      styles.modeBtnText,
-                      editMode === 'file' && styles.modeBtnTextActive,
-                    ]}
-                  >
-                    Upload Softfile
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.modeBtn,
-                    editMode === 'drive' && styles.modeBtnActive,
-                  ]}
-                  onPress={() => setEditMode('drive')}
-                >
-                  <Text
-                    style={[
-                      styles.modeBtnText,
-                      editMode === 'drive' && styles.modeBtnTextActive,
-                    ]}
-                  >
-                    URL Google Drive
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {editMode === 'file' ? (
-                <TouchableOpacity
-                  style={styles.pickFileBtn}
-                  onPress={() => pickSoftfile(setEditFile)}
-                >
-                  <Ionicons
-                    name="document-attach-outline"
-                    size={18}
-                    color={colors.primary}
-                  />
-                  <Text style={styles.pickFileText}>
-                    {editFile
-                      ? editFile.label
-                      : 'Pilih Softfile (PDF / DOC / Gambar)'}
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <>
-                  <TextInput
-                    placeholder="URL Google Drive (https://drive.google.com/...)"
-                    value={editDriveUrl}
-                    onChangeText={setEditDriveUrl}
-                    autoCapitalize="none"
-                    keyboardType="url"
-                    style={styles.input}
-                  />
-                  <TextInput
-                    placeholder="Nama Dokumen (opsional)"
-                    value={editDriveLabel}
-                    onChangeText={setEditDriveLabel}
-                    style={styles.input}
-                  />
-                </>
-              )}
-
-              <View style={styles.editFooterRow}>
-                {editingAttachmentFor?.lampiran ? (
-                  <TouchableOpacity
-                    style={styles.removeBtn}
-                    onPress={() => {
-                      if (editingAttachmentFor) {
-                        updateInvitationAttachment(
-                          editingAttachmentFor.id,
-                          undefined
-                        );
-                        setEditingAttachmentFor(null);
-                      }
-                    }}
-                  >
-                    <Text style={styles.removeBtnText}>Hapus Lampiran</Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity
-                  style={[styles.submitBtn, { flex: 1, marginTop: 0 }]}
-                  onPress={handleSaveAttachmentEdit}
-                >
-                  <Text style={styles.submitBtnText}>Simpan Lampiran</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
           </View>
         </View>
       </Modal>
@@ -639,6 +656,23 @@ export function UndanganRapatTab() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 32 },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textPrimary,
+    paddingVertical: 0,
+  },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -670,6 +704,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   addBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  emptyCard: { alignItems: 'center', paddingVertical: spacing.xl, gap: 6 },
+  emptyTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  emptySubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
   card: { gap: spacing.sm },
   cardHeader: {
     flexDirection: 'row',
@@ -690,7 +731,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: '#BFD7E0',
     marginTop: 2,
   },
   attachmentLabel: {
@@ -727,7 +768,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  ghostBtnText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  ghostBtnText: { fontSize: 12, fontWeight: '600', color: colors.primary },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.sm,
+    backgroundColor: colors.dangerBg,
+  },
+  deleteBtnText: { fontSize: 12, fontWeight: '600', color: colors.danger },
   secondaryBtn: {
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
@@ -744,7 +795,7 @@ const styles = StyleSheet.create({
   primarySmallBtnText: { fontSize: 12, fontWeight: '600', color: '#fff' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 43, 54, 0.5)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -752,7 +803,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     padding: spacing.lg,
-    maxHeight: '88%',
+    maxHeight: '90%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -762,6 +813,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   formGap: { gap: spacing.sm, paddingBottom: 24 },
+  rowInputs: { flexDirection: 'row', gap: spacing.sm },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -778,6 +830,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     marginTop: spacing.xs,
+  },
+  statusChoiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  statusChoiceBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
   },
   modeRow: { flexDirection: 'row', gap: spacing.xs },
   modeBtn: {
@@ -815,20 +876,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.primary,
   },
-  editFooterRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  removeBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderRadius: radius.sm,
-    backgroundColor: colors.dangerBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeBtnText: { fontSize: 13, fontWeight: '700', color: colors.danger },
   submitBtn: {
     backgroundColor: colors.primary,
     paddingVertical: 12,
