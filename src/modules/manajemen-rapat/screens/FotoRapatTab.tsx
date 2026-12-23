@@ -1,0 +1,203 @@
+import React, { useState } from 'react';
+import {
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { Card } from '../../../core/components/Card';
+import { colors, radius, spacing } from '../../../core/theme';
+import { useManajemenRapat } from '../store';
+
+export function FotoRapatTab() {
+  const { invitations, photos, addPhoto } = useManajemenRapat();
+  const [selectedMeetingId, setSelectedMeetingId] = useState(
+    invitations[0]?.id ?? ''
+  );
+  const [caption, setCaption] = useState('');
+
+  const filteredPhotos = photos.filter((p) => p.meetingId === selectedMeetingId);
+
+  const handlePickFromGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Izin Diperlukan',
+        'Aktifkan izin akses galeri untuk mengunggah foto rapat.'
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      addPhoto(
+        selectedMeetingId,
+        result.assets[0].uri,
+        caption.trim() || 'Dokumentasi rapat dekanat'
+      );
+      setCaption('');
+    }
+  };
+
+  const handleAddSamplePhoto = () => {
+    addPhoto(
+      selectedMeetingId,
+      'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=80',
+      caption.trim() || 'Dokumentasi sesi diskusi rapat'
+    );
+    setCaption('');
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.sectionLabel}>Pilih Rapat</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.meetingPills}
+      >
+        {invitations.map((inv) => {
+          const active = inv.id === selectedMeetingId;
+          return (
+            <TouchableOpacity
+              key={inv.id}
+              onPress={() => setSelectedMeetingId(inv.id)}
+              style={[styles.pill, active && styles.pillActive]}
+            >
+              <Text
+                style={[styles.pillText, active && styles.pillTextActive]}
+                numberOfLines={1}
+              >
+                {inv.judul}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      <Card style={styles.uploadCard}>
+        <Text style={styles.cardTitle}>Unggah Dokumentasi Foto</Text>
+        <TextInput
+          placeholder="Keterangan foto (opsional)"
+          value={caption}
+          onChangeText={setCaption}
+          style={styles.input}
+        />
+        <View style={styles.uploadActions}>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={handlePickFromGallery}
+          >
+            <Ionicons name="images-outline" size={18} color="#fff" />
+            <Text style={styles.primaryBtnText}>Pilih dari Galeri</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.outlineBtn}
+            onPress={handleAddSamplePhoto}
+          >
+            <Ionicons name="camera-outline" size={18} color={colors.primary} />
+            <Text style={styles.outlineBtnText}>Simulasi Foto</Text>
+          </TouchableOpacity>
+        </View>
+      </Card>
+
+      {filteredPhotos.length === 0 ? (
+        <Card style={styles.emptyCard}>
+          <Ionicons name="image-outline" size={36} color={colors.textMuted} />
+          <Text style={styles.emptyTitle}>Belum ada foto dokumentasi</Text>
+          <Text style={styles.emptySubtitle}>
+            Tambahkan foto kegiatan rapat menggunakan tombol di atas.
+          </Text>
+        </Card>
+      ) : (
+        filteredPhotos.map((photo) => (
+          <Card key={photo.id} style={styles.photoCard}>
+            <Image source={{ uri: photo.uri }} style={styles.photoImage} />
+            <View style={styles.photoMeta}>
+              <Text style={styles.photoCaption}>{photo.caption}</Text>
+              <Text style={styles.photoSub}>
+                Oleh {photo.uploadedBy} • {photo.uploadedAt}
+              </Text>
+            </View>
+          </Card>
+        ))
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 32 },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
+  meetingPills: { gap: spacing.xs },
+  pill: {
+    maxWidth: 220,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  pillText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  pillTextActive: { color: '#fff' },
+  uploadCard: { gap: spacing.sm },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    fontSize: 13,
+    backgroundColor: colors.background,
+  },
+  uploadActions: { flexDirection: 'row', gap: spacing.sm },
+  primaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primary,
+    paddingVertical: 10,
+    borderRadius: radius.sm,
+  },
+  primaryBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  outlineBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    paddingVertical: 10,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryLight,
+  },
+  outlineBtnText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+  emptyCard: { alignItems: 'center', paddingVertical: spacing.xl, gap: 6 },
+  emptyTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  emptySubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  photoCard: { padding: 0, overflow: 'hidden' },
+  photoImage: { width: '100%', height: 190, backgroundColor: colors.border },
+  photoMeta: { padding: spacing.md, gap: 4 },
+  photoCaption: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+  photoSub: { fontSize: 12, color: colors.textMuted },
+});
