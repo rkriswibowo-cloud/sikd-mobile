@@ -4,6 +4,7 @@ import {
   Image,
   Linking,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +14,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { AttachmentPreviewModal } from '../../../core/components/AttachmentPreviewModal';
 import { Card } from '../../../core/components/Card';
 import {
   DatePickerField,
@@ -71,6 +74,8 @@ export function UndanganRapatTab() {
   const [filter, setFilter] = useState<'Semua' | MeetingStatus>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [detailItem, setDetailItem] = useState<MeetingInvitation | null>(null);
+  const [previewAttachment, setPreviewAttachment] =
+    useState<InvitationAttachment | null>(null);
 
   // Modal Create / Edit state
   const [modalVisible, setModalVisible] = useState(false);
@@ -158,6 +163,37 @@ export function UndanganRapatTab() {
     setModalVisible(true);
   };
 
+  const readAssetAsDataUri = async (
+    uri: string,
+    mimeType: string
+  ): Promise<string> => {
+    if (uri.startsWith('data:')) {
+      return uri;
+    }
+
+    if (Platform.OS === 'web') {
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            resolve(reader.result);
+          } else {
+            reject(new Error('Gagal membaca file'));
+          }
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    return `data:${mimeType};base64,${base64}`;
+  };
+
   const pickSoftfile = async (
     onPicked: (att: InvitationAttachment) => void
   ) => {
@@ -174,15 +210,35 @@ export function UndanganRapatTab() {
 
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
+        const maxBytes = 700 * 1024;
+        if (asset.size && asset.size > maxBytes) {
+          showToast(
+            'Ukuran file maksimal 700 KB untuk upload langsung. Gunakan opsi URL Google Drive untuk file besar.',
+            'error'
+          );
+          return;
+        }
+
+        const mime = asset.mimeType || 'application/octet-stream';
+        const dataUri = await readAssetAsDataUri(asset.uri, mime);
+        if (dataUri.length > 950000) {
+          showToast(
+            'Ukuran file terlalu besar untuk disinkronkan. Gunakan opsi URL Google Drive.',
+            'error'
+          );
+          return;
+        }
+
         onPicked({
           source: 'file',
           label: asset.name,
-          uriOrUrl: asset.uri,
-          mimeType: asset.mimeType,
+          uriOrUrl: dataUri,
+          mimeType: mime,
         });
+        showToast('Softfile berhasil dipilih dan siap disimpan.', 'success');
       }
     } catch {
-      Alert.alert('Gagal', 'Tidak dapat memilih file dari perangkat.');
+      showToast('Tidak dapat memproses file dari perangkat.', 'error');
     }
   };
 
@@ -212,29 +268,12 @@ export function UndanganRapatTab() {
       if (supported) {
         await Linking.openURL(att.uriOrUrl);
       } else {
-        Alert.alert('Info Tautan', att.uriOrUrl);
+        setPreviewAttachment(att);
       }
       return;
     }
 
-    Alert.alert(
-      'Softfile Undangan',
-      `File: ${att.label}\nLokasi: ${att.uriOrUrl}`,
-      [
-        { text: 'Tutup', style: 'cancel' },
-        {
-          text: 'Coba Buka',
-          onPress: () => {
-            Linking.openURL(att.uriOrUrl).catch(() => {
-              Alert.alert(
-                'Info',
-                'Preview file lokal tersedia saat dijalankan di perangkat Android/iOS.'
-              );
-            });
-          },
-        },
-      ]
-    );
+    setPreviewAttachment(att);
   };
 
   const handleSave = () => {
@@ -977,6 +1016,11 @@ export function UndanganRapatTab() {
           </View>
         </View>
       </Modal>
+
+      <AttachmentPreviewModal
+        attachment={previewAttachment}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </View>
   );
 }
