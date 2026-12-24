@@ -21,6 +21,7 @@ import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
 import { useVisiMisi } from '../core/visiMisiStore';
+import { useManajemenRapat } from '../modules/manajemen-rapat/store';
 
 interface ProfileScreenProps {
   activeModulesCount: number;
@@ -78,6 +79,13 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
+  const { invitations, attendance } = useManajemenRapat();
+  const totalRapat = invitations.length;
+  const totalHadir = attendance.filter((r) => r.status === 'Hadir').length;
+  const kehadiranPct =
+    attendance.length > 0
+      ? Math.round((totalHadir / attendance.length) * 100)
+      : 0;
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [imgError, setImgError] = useState(false);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
@@ -362,8 +370,8 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             <View style={[styles.metricIcon, { backgroundColor: colors.primaryLight }]}>
               <Ionicons name="people" size={16} color={colors.primary} />
             </View>
-            <Text style={styles.metricVal}>3 Rapat</Text>
-            <Text style={styles.metricLabel}>Bulan Ini</Text>
+            <Text style={styles.metricVal}>{totalRapat} Rapat</Text>
+            <Text style={styles.metricLabel}>Total Rapat</Text>
           </View>
 
           <View style={styles.metricCard}>
@@ -378,7 +386,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             <View style={[styles.metricIcon, { backgroundColor: colors.accentGoldBg }]}>
               <Ionicons name="star" size={16} color={colors.accentGold} />
             </View>
-            <Text style={styles.metricVal}>83%</Text>
+            <Text style={styles.metricVal}>{kehadiranPct}%</Text>
             <Text style={styles.metricLabel}>Kehadiran</Text>
           </View>
         </View>

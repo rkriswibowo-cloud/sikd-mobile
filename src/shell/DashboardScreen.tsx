@@ -16,6 +16,7 @@ import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
 import { useResponsive } from '../core/useResponsive';
 import { useVisiMisi } from '../core/visiMisiStore';
+import { useManajemenRapat } from '../modules/manajemen-rapat/store';
 
 const campusHeroImg = require('../../assets/campus-hero.png');
 
@@ -35,7 +36,27 @@ export function DashboardScreen({
   const { showToast } = useToast();
   const { isWebDesktop } = useResponsive();
   const { visiMisi } = useVisiMisi();
+  const { invitations, attendance, photos, minutes } = useManajemenRapat();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
+
+  const totalRapat = invitations.length;
+  const totalTerjadwal = invitations.filter(
+    (i) => i.status === 'Terjadwal'
+  ).length;
+  const totalHadir = attendance.filter((r) => r.status === 'Hadir').length;
+  const kehadiranPct =
+    attendance.length > 0
+      ? Math.round((totalHadir / attendance.length) * 100)
+      : 0;
+  const totalFoto = photos.length;
+  const totalActionItems = minutes.reduce(
+    (sum, m) => sum + m.tindakLanjut.length,
+    0
+  );
+  const doneActionItems = minutes.reduce(
+    (sum, m) => sum + m.tindakLanjut.filter((a) => a.selesai).length,
+    0
+  );
 
   const confirmLogout = () => {
     confirm({
@@ -136,18 +157,18 @@ export function DashboardScreen({
               <Text style={styles.desktopSummaryTitle}>Ringkasan Dekanat</Text>
               <View style={styles.desktopStatGrid}>
                 <View style={styles.desktopStatBox}>
-                  <Text style={styles.desktopStatNum}>3</Text>
+                  <Text style={styles.desktopStatNum}>{totalRapat}</Text>
                   <Text style={styles.desktopStatLabel}>Total Rapat</Text>
                 </View>
                 <View style={styles.desktopStatBox}>
                   <Text style={[styles.desktopStatNum, { color: colors.secondary }]}>
-                    1
+                    {totalTerjadwal}
                   </Text>
                   <Text style={styles.desktopStatLabel}>Terjadwal</Text>
                 </View>
                 <View style={styles.desktopStatBox}>
                   <Text style={[styles.desktopStatNum, { color: colors.success }]}>
-                    83%
+                    {kehadiranPct}%
                   </Text>
                   <Text style={styles.desktopStatLabel}>Kehadiran</Text>
                 </View>
@@ -201,7 +222,9 @@ export function DashboardScreen({
                   <Ionicons name="people-outline" size={20} color={colors.primary} />
                 </View>
                 <Text style={styles.bentoTitle}>Daftar Hadir</Text>
-                <Text style={styles.bentoMeta}>83% Kehadiran Peserta</Text>
+                <Text style={styles.bentoMeta}>
+                  {kehadiranPct}% Kehadiran Peserta
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -213,7 +236,9 @@ export function DashboardScreen({
                   <Ionicons name="camera" size={20} color={colors.secondary} />
                 </View>
                 <Text style={styles.bentoTitle}>Foto Rapat</Text>
-                <Text style={styles.bentoMeta}>2 Dokumentasi Kegiatan</Text>
+                <Text style={styles.bentoMeta}>
+                  {totalFoto} Dokumentasi Kegiatan
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -229,7 +254,9 @@ export function DashboardScreen({
                   />
                 </View>
                 <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
-                <Text style={styles.bentoMeta}>1/2 Tindak Lanjut Selesai</Text>
+                <Text style={styles.bentoMeta}>
+                  {doneActionItems}/{totalActionItems} Tindak Lanjut Selesai
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -269,7 +296,9 @@ export function DashboardScreen({
                   />
                 </View>
                 <Text style={styles.bentoTitle}>Undangan Rapat</Text>
-                <Text style={styles.bentoMeta}>3 Undangan • 1 Terjadwal</Text>
+                <Text style={styles.bentoMeta}>
+                  {totalRapat} Undangan • {totalTerjadwal} Terjadwal
+                </Text>
                 <View style={styles.tagChip}>
                   <Text style={styles.tagChipText}>Softfile & Drive</Text>
                 </View>
@@ -282,7 +311,7 @@ export function DashboardScreen({
               >
                 <View>
                   <Text style={styles.bentoTitle}>Foto Rapat</Text>
-                  <Text style={styles.bentoMeta}>2 Dokumentasi</Text>
+                  <Text style={styles.bentoMeta}>{totalFoto} Dokumentasi</Text>
                 </View>
 
                 <View style={styles.illustrationBox}>
@@ -314,7 +343,7 @@ export function DashboardScreen({
                   />
                 </View>
                 <Text style={styles.bentoTitle}>Daftar Hadir</Text>
-                <Text style={styles.bentoMeta}>83% Kehadiran</Text>
+                <Text style={styles.bentoMeta}>{kehadiranPct}% Kehadiran</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -330,7 +359,9 @@ export function DashboardScreen({
                   />
                 </View>
                 <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
-                <Text style={styles.bentoMeta}>1/2 Tindak Lanjut</Text>
+                <Text style={styles.bentoMeta}>
+                  {doneActionItems}/{totalActionItems} Tindak Lanjut
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity

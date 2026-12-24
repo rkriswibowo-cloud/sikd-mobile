@@ -20,6 +20,7 @@ import { ToastProvider, useToast } from '../core/toastStore';
 import { useResponsive } from '../core/useResponsive';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
+import { ManajemenRapatProvider } from '../modules/manajemen-rapat/store';
 import { DashboardScreen } from './DashboardScreen';
 import { LoginScreen } from './LoginScreen';
 import { ProfileScreen } from './ProfileScreen';
@@ -242,10 +243,11 @@ function AppShellContent() {
 
   return (
     <VisiMisiProvider>
-      <SafeAreaView
-        style={styles.safeArea}
-        edges={['top', 'bottom', 'left', 'right']}
-      >
+      <ManajemenRapatProvider>
+        <SafeAreaView
+          style={styles.safeArea}
+          edges={['top', 'bottom', 'left', 'right']}
+        >
         <View style={[styles.shellBody, isWebDesktop && styles.shellBodyDesktop]}>
           {/* Web Desktop Left Sidebar (does NOT render on Android/iOS APK) */}
           {isWebDesktop ? (
@@ -441,7 +443,8 @@ function AppShellContent() {
             ) : null}
           </View>
         </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      </ManajemenRapatProvider>
     </VisiMisiProvider>
   );
 }

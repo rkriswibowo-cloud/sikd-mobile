@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../../core/components/AppHeader';
 import type { ModuleScreenProps, ModuleSubMenu } from '../../core/moduleTypes';
 import { colors, radius, spacing } from '../../core/theme';
-import { ManajemenRapatProvider, useManajemenRapat } from './store';
+import { useManajemenRapat } from './store';
 import { UndanganRapatTab } from './screens/UndanganRapatTab';
 import { DaftarHadirTab } from './screens/DaftarHadirTab';
 import { FotoRapatTab } from './screens/FotoRapatTab';
@@ -116,11 +116,7 @@ function ManajemenRapatContent({
 }
 
 export function ManajemenRapatScreen(props: ModuleScreenProps) {
-  return (
-    <ManajemenRapatProvider>
-      <ManajemenRapatContent {...props} />
-    </ManajemenRapatProvider>
-  );
+  return <ManajemenRapatContent {...props} />;
 }
 
 const styles = StyleSheet.create({
