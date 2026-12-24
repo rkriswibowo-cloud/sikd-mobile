@@ -48,11 +48,6 @@ const upcomingModules = [
     desc: 'Rencana operasional tahunan dan target kinerja',
     icon: 'clipboard-outline' as const,
   },
-  {
-    title: 'Program Kerja',
-    desc: 'Perencanaan dan realisasi program kerja dekanat',
-    icon: 'briefcase-outline' as const,
-  },
 ];
 
 function AppShellContent() {

@@ -1,5 +1,6 @@
 import { moduleRegistry } from '../core/moduleRegistry';
 import { manajemenRapatModule } from './manajemen-rapat';
+import { programKerjaModule } from './program-kerja';
 
 /**
  * Daftarkan semua modul aplikasi di sini.
@@ -11,5 +12,6 @@ import { manajemenRapatModule } from './manajemen-rapat';
 export function registerModules(): void {
   moduleRegistry.registerMany([
     manajemenRapatModule,
+    programKerjaModule,
   ]);
 }
