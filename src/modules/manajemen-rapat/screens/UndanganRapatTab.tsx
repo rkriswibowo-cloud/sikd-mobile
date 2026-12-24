@@ -14,6 +14,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { Card } from '../../../core/components/Card';
+import {
+  DatePickerField,
+  TimeRangePickerField,
+} from '../../../core/components/DateTimePickerField';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
@@ -545,17 +549,15 @@ export function UndanganRapatTab() {
                 style={styles.input}
               />
               <View style={styles.rowInputs}>
-                <TextInput
-                  placeholder="Tanggal (28 Des 2026)"
+                <DatePickerField
                   value={tanggal}
-                  onChangeText={setTanggal}
-                  style={[styles.input, { flex: 1 }]}
+                  placeholder="Pilih Tanggal"
+                  onChange={setTanggal}
                 />
-                <TextInput
-                  placeholder="Waktu (09:00 WIB)"
+                <TimeRangePickerField
                   value={waktu}
-                  onChangeText={setWaktu}
-                  style={[styles.input, { flex: 1 }]}
+                  placeholder="Pilih Waktu"
+                  onChange={setWaktu}
                 />
               </View>
               <TextInput
