@@ -60,16 +60,6 @@ export function FotoRapatTab() {
     }
   };
 
-  const handleAddSamplePhoto = () => {
-    addPhoto(
-      selectedMeetingId,
-      'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=80',
-      caption.trim() || 'Dokumentasi sesi diskusi rapat'
-    );
-    setCaption('');
-    showToast('Foto simulasi berhasil ditambahkan.', 'success');
-  };
-
   const confirmDeletePhoto = (photo: MeetingPhoto) => {
     confirm({
       title: 'Hapus Foto Rapat?',
@@ -131,13 +121,6 @@ export function FotoRapatTab() {
             >
               <Ionicons name="images-outline" size={18} color="#fff" />
               <Text style={styles.primaryBtnText}>Pilih dari Galeri</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.outlineBtn}
-              onPress={handleAddSamplePhoto}
-            >
-              <Ionicons name="camera-outline" size={18} color={colors.primary} />
-              <Text style={styles.outlineBtnText}>Simulasi Foto</Text>
             </TouchableOpacity>
           </View>
         </Card>

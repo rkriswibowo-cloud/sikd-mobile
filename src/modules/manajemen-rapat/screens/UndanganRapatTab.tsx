@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  Image,
   Linking,
   Modal,
   ScrollView,
@@ -54,6 +55,9 @@ export function UndanganRapatTab() {
   const { isWebDesktop } = useResponsive();
   const {
     invitations,
+    attendance,
+    photos,
+    minutes,
     addInvitation,
     updateInvitation,
     deleteInvitation,
@@ -62,6 +66,7 @@ export function UndanganRapatTab() {
 
   const [filter, setFilter] = useState<'Semua' | MeetingStatus>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [detailItem, setDetailItem] = useState<MeetingInvitation | null>(null);
 
   // Modal Create / Edit state
   const [modalVisible, setModalVisible] = useState(false);
@@ -367,41 +372,47 @@ export function UndanganRapatTab() {
                   isWebDesktop ? { ...styles.card, width: '48.8%' } : styles.card
                 }
               >
-              <View style={styles.cardHeader}>
-                <Text style={styles.nomorSurat}>{item.nomorSurat}</Text>
-                <StatusBadge label={item.status} tone={statusTone[item.status]} />
-              </View>
-              <Text style={styles.judul}>{item.judul}</Text>
-              <Text style={styles.agenda}>{item.agenda}</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setDetailItem(item)}
+                style={{ gap: spacing.xs }}
+              >
+                <View style={styles.cardHeader}>
+                  <Text style={styles.nomorSurat}>{item.nomorSurat}</Text>
+                  <StatusBadge label={item.status} tone={statusTone[item.status]} />
+                </View>
+                <Text style={styles.judul}>{item.judul}</Text>
+                <Text style={styles.agenda}>{item.agenda}</Text>
 
-              <View style={styles.metaList}>
-                <View style={styles.metaRow}>
-                  <Ionicons
-                    name="calendar-outline"
-                    size={15}
-                    color={colors.textSecondary}
-                  />
-                  <Text style={styles.metaText}>
-                    {item.tanggal} • {item.waktu}
-                  </Text>
+                <View style={styles.metaList}>
+                  <View style={styles.metaRow}>
+                    <Ionicons
+                      name="calendar-outline"
+                      size={15}
+                      color={colors.textSecondary}
+                    />
+                    <Text style={styles.metaText}>
+                      {item.tanggal} • {item.waktu}
+                    </Text>
+                  </View>
+                  <View style={styles.metaRow}>
+                    <Ionicons
+                      name="location-outline"
+                      size={15}
+                      color={colors.textSecondary}
+                    />
+                    <Text style={styles.metaText}>{item.lokasi}</Text>
+                  </View>
+                  <View style={styles.metaRow}>
+                    <Ionicons
+                      name="person-outline"
+                      size={15}
+                      color={colors.textSecondary}
+                    />
+                    <Text style={styles.metaText}>{item.pimpinanRapat}</Text>
+                  </View>
                 </View>
-                <View style={styles.metaRow}>
-                  <Ionicons
-                    name="location-outline"
-                    size={15}
-                    color={colors.textSecondary}
-                  />
-                  <Text style={styles.metaText}>{item.lokasi}</Text>
-                </View>
-                <View style={styles.metaRow}>
-                  <Ionicons
-                    name="person-outline"
-                    size={15}
-                    color={colors.textSecondary}
-                  />
-                  <Text style={styles.metaText}>{item.pimpinanRapat}</Text>
-                </View>
-              </View>
+              </TouchableOpacity>
 
               {item.lampiran ? (
                 <TouchableOpacity
@@ -440,6 +451,18 @@ export function UndanganRapatTab() {
                   {item.jumlahUndangan} peserta diundang
                 </Text>
                 <View style={styles.actionRow}>
+                  <TouchableOpacity
+                    style={styles.ghostBtn}
+                    onPress={() => setDetailItem(item)}
+                  >
+                    <Ionicons
+                      name="eye-outline"
+                      size={14}
+                      color={colors.primary}
+                    />
+                    <Text style={styles.ghostBtnText}>Detail</Text>
+                  </TouchableOpacity>
+
                   <TouchableOpacity
                     style={styles.ghostBtn}
                     onPress={() => openEditModal(item)}
@@ -667,6 +690,254 @@ export function UndanganRapatTab() {
                 </Text>
               </TouchableOpacity>
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Detail Rapat Lengkap (Undangan + Daftar Hadir + Foto + Notulensi) */}
+      <Modal
+        visible={Boolean(detailItem)}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setDetailItem(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalSheet, { maxHeight: '92%' }]}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <Text style={styles.modalTitle} numberOfLines={2}>
+                  {detailItem?.judul}
+                </Text>
+                <Text style={styles.nomorSurat}>{detailItem?.nomorSurat}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setDetailItem(null)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            {detailItem ? (
+              <ScrollView
+                contentContainerStyle={{ gap: spacing.md, paddingBottom: 28 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* 1. Ringkasan Undangan */}
+                <View style={styles.detailSection}>
+                  <View style={styles.detailSectionHeader}>
+                    <Ionicons name="mail-outline" size={16} color={colors.primary} />
+                    <Text style={styles.detailSectionTitle}>Info Undangan</Text>
+                    <StatusBadge
+                      label={detailItem.status}
+                      tone={statusTone[detailItem.status]}
+                    />
+                  </View>
+                  <Text style={styles.detailText}>{detailItem.agenda}</Text>
+                  <Text style={styles.detailMeta}>
+                    Waktu: {detailItem.tanggal} • {detailItem.waktu}
+                  </Text>
+                  <Text style={styles.detailMeta}>
+                    Lokasi: {detailItem.lokasi}
+                  </Text>
+                  <Text style={styles.detailMeta}>
+                    Pimpinan: {detailItem.pimpinanRapat}
+                  </Text>
+                  {detailItem.lampiran ? (
+                    <TouchableOpacity
+                      style={styles.attachmentBox}
+                      onPress={() => handleOpenAttachment(detailItem.lampiran!)}
+                    >
+                      <Ionicons
+                        name={
+                          detailItem.lampiran.source === 'drive'
+                            ? 'cloud-outline'
+                            : 'document-attach-outline'
+                        }
+                        size={17}
+                        color={colors.primary}
+                      />
+                      <Text style={styles.attachmentLabel} numberOfLines={1}>
+                        {detailItem.lampiran.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                {/* 2. Daftar Hadir Rapat */}
+                {(() => {
+                  const list = attendance.filter(
+                    (a) => a.meetingId === detailItem.id
+                  );
+                  const hadirCount = list.filter((a) => a.status === 'Hadir').length;
+                  return (
+                    <View style={styles.detailSection}>
+                      <View style={styles.detailSectionHeader}>
+                        <Ionicons
+                          name="people-outline"
+                          size={16}
+                          color={colors.primary}
+                        />
+                        <Text style={styles.detailSectionTitle}>
+                          Daftar Hadir ({hadirCount}/{list.length} Hadir)
+                        </Text>
+                      </View>
+                      {list.length === 0 ? (
+                        <Text style={styles.detailEmpty}>
+                          Belum ada peserta tercatat pada rapat ini.
+                        </Text>
+                      ) : (
+                        list.map((rec) => (
+                          <View key={rec.id} style={styles.detailRowItem}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.detailItemTitle}>
+                                {rec.nama}
+                              </Text>
+                              <Text style={styles.detailMeta}>
+                                {rec.jabatan}
+                                {rec.waktuCheckIn
+                                  ? ` • Check-in ${rec.waktuCheckIn}`
+                                  : ''}
+                              </Text>
+                            </View>
+                            <StatusBadge
+                              label={rec.status}
+                              tone={
+                                rec.status === 'Hadir'
+                                  ? 'success'
+                                  : rec.status === 'Izin'
+                                    ? 'warning'
+                                    : rec.status === 'Tidak Hadir'
+                                      ? 'danger'
+                                      : 'neutral'
+                              }
+                            />
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  );
+                })()}
+
+                {/* 3. Foto Kegiatan Rapat */}
+                {(() => {
+                  const meetingPhotos = photos.filter(
+                    (p) => p.meetingId === detailItem.id
+                  );
+                  return (
+                    <View style={styles.detailSection}>
+                      <View style={styles.detailSectionHeader}>
+                        <Ionicons
+                          name="camera-outline"
+                          size={16}
+                          color={colors.primary}
+                        />
+                        <Text style={styles.detailSectionTitle}>
+                          Foto Kegiatan ({meetingPhotos.length})
+                        </Text>
+                      </View>
+                      {meetingPhotos.length === 0 ? (
+                        <Text style={styles.detailEmpty}>
+                          Belum ada foto kegiatan untuk rapat ini.
+                        </Text>
+                      ) : (
+                        meetingPhotos.map((p) => (
+                          <View key={p.id} style={styles.detailPhotoCard}>
+                            <Image
+                              source={{ uri: p.uri }}
+                              style={styles.detailPhotoImg}
+                              resizeMode="cover"
+                            />
+                            <Text style={styles.detailItemTitle}>
+                              {p.caption}
+                            </Text>
+                            <Text style={styles.detailMeta}>
+                              Oleh {p.uploadedBy} • {p.uploadedAt}
+                            </Text>
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  );
+                })()}
+
+                {/* 4. Notulensi Rapat */}
+                {(() => {
+                  const note = minutes.find(
+                    (m) => m.meetingId === detailItem.id
+                  );
+                  return (
+                    <View style={styles.detailSection}>
+                      <View style={styles.detailSectionHeader}>
+                        <Ionicons
+                          name="document-text-outline"
+                          size={16}
+                          color={colors.primary}
+                        />
+                        <Text style={styles.detailSectionTitle}>
+                          Notulensi Rapat
+                        </Text>
+                      </View>
+                      {!note ? (
+                        <Text style={styles.detailEmpty}>
+                          Notulensi rapat belum diisi.
+                        </Text>
+                      ) : (
+                        <View style={{ gap: 8 }}>
+                          <Text style={styles.detailMeta}>
+                            Notulis: {note.notulis} • {note.updatedAt}
+                          </Text>
+                          <Text style={styles.detailText}>{note.ringkasan}</Text>
+
+                          {note.keputusan.length > 0 ? (
+                            <View style={{ gap: 4, marginTop: 4 }}>
+                              <Text style={styles.detailSubHeading}>
+                                Keputusan Rapat:
+                              </Text>
+                              {note.keputusan.map((k, idx) => (
+                                <Text key={`${idx}-${k}`} style={styles.detailText}>
+                                  {idx + 1}. {k}
+                                </Text>
+                              ))}
+                            </View>
+                          ) : null}
+
+                          {note.tindakLanjut.length > 0 ? (
+                            <View style={{ gap: 4, marginTop: 4 }}>
+                              <Text style={styles.detailSubHeading}>
+                                Tindak Lanjut:
+                              </Text>
+                              {note.tindakLanjut.map((act) => (
+                                <View key={act.id} style={styles.detailRowItem}>
+                                  <Ionicons
+                                    name={
+                                      act.selesai
+                                        ? 'checkbox'
+                                        : 'square-outline'
+                                    }
+                                    size={16}
+                                    color={
+                                      act.selesai
+                                        ? colors.success
+                                        : colors.textMuted
+                                    }
+                                  />
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={styles.detailItemTitle}>
+                                      {act.tugas}
+                                    </Text>
+                                    <Text style={styles.detailMeta}>
+                                      PIC: {act.penanggungJawab} • {act.tenggat}
+                                    </Text>
+                                  </View>
+                                </View>
+                              ))}
+                            </View>
+                          ) : null}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })()}
+              </ScrollView>
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -905,4 +1176,68 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   submitBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  detailSection: {
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  detailSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  detailSectionTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  detailText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 19,
+  },
+  detailMeta: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  detailEmpty: {
+    fontSize: 12,
+    color: colors.textMuted,
+    fontStyle: 'italic',
+  },
+  detailRowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  detailItemTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  detailPhotoCard: {
+    gap: 4,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  detailPhotoImg: {
+    width: '100%',
+    height: 170,
+    borderRadius: radius.sm,
+    backgroundColor: colors.border,
+  },
+  detailSubHeading: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primary,
+  },
 });
