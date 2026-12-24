@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
+import { useVisiMisi } from '../core/visiMisiStore';
 
 interface DashboardScreenProps {
   modules: AppModule[];
@@ -17,23 +18,12 @@ interface DashboardScreenProps {
   onOpenModulesCatalog: () => void;
 }
 
-const visiMisiData = {
-  visi: 'Menjadi Fakultas Unggul, Inovatif, dan Berdaya Saing Global pada Tahun 2030.',
-  misiSingkat:
-    'Menyelenggarakan pendidikan berkualitas, riset berdampak, serta tata kelola dekanat yang transparan dan akuntabel.',
-  misiLengkap: [
-    'Menyelenggarakan pendidikan tinggi berbasis kompetensi dan teknologi yang adaptif terhadap perkembangan global.',
-    'Mengembangkan penelitian dan publikasi ilmiah bereputasi yang memberi solusi nyata bagi masyarakat.',
-    'Mewujudkan tata kelola fakultas yang transparan, akuntabel, dan berbasis kinerja terukur.',
-    'Memperluas jejaring kerja sama strategis dengan industri, pemerintah, dan institusi internasional.',
-  ],
-};
-
 export function DashboardScreen({
   modules,
   onOpenModule,
   onOpenModulesCatalog,
 }: DashboardScreenProps) {
+  const { visiMisi } = useVisiMisi();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
 
   return (
@@ -71,8 +61,8 @@ export function DashboardScreen({
             <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
           </View>
 
-          <Text style={styles.visiText}>{visiMisiData.visi}</Text>
-          <Text style={styles.misiText}>{visiMisiData.misiSingkat}</Text>
+          <Text style={styles.visiText}>{visiMisi.visi}</Text>
+          <Text style={styles.misiText}>{visiMisi.misiSingkat}</Text>
 
           <View style={styles.heroCardFooter}>
             <TouchableOpacity
@@ -82,7 +72,7 @@ export function DashboardScreen({
             >
               <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
             </TouchableOpacity>
-            <Text style={styles.periodeText}>Renstra 2026–2030</Text>
+            <Text style={styles.periodeText}>{visiMisi.periodeRenstra}</Text>
           </View>
         </View>
 
@@ -213,11 +203,11 @@ export function DashboardScreen({
             <ScrollView contentContainerStyle={styles.modalBody}>
               <View style={styles.modalVisiBox}>
                 <Text style={styles.modalSectionLabel}>VISI FAKULTAS</Text>
-                <Text style={styles.modalVisiText}>{visiMisiData.visi}</Text>
+                <Text style={styles.modalVisiText}>{visiMisi.visi}</Text>
               </View>
 
               <Text style={styles.modalSectionLabel}>MISI FAKULTAS</Text>
-              {visiMisiData.misiLengkap.map((misi, index) => (
+              {visiMisi.misiLengkap.map((misi, index) => (
                 <View key={misi} style={styles.misiItem}>
                   <View style={styles.misiNumBadge}>
                     <Text style={styles.misiNumText}>{index + 1}</Text>

@@ -12,6 +12,7 @@ import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
+import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
 import { ProfileScreen } from './ProfileScreen';
@@ -114,10 +115,11 @@ export function AppShell() {
   const isProfileActive = !activeRoute && shellTab === 'profile';
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom', 'left', 'right']}
-    >
+    <VisiMisiProvider>
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={['top', 'bottom', 'left', 'right']}
+      >
       <View style={styles.shellBody}>
         <View style={styles.shellContent}>
           {ActiveComponent && activeRoute ? (
@@ -223,7 +225,8 @@ export function AppShell() {
           </View>
         </View>
       </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </VisiMisiProvider>
   );
 }
 

@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
+import { useVisiMisi } from '../core/visiMisiStore';
 
 interface ProfileScreenProps {
   activeModulesCount: number;
@@ -50,7 +51,7 @@ const defaultProfile: DeanProfile = {
     'Dekan Fakultas (2024–sekarang) • Wakil Dekan I Bidang Akademik (2020–2024) • Ketua Program Studi (2016–2020)',
 };
 
-type ProfileSectionTab = 'tentang' | 'pendidikan' | 'pengalaman' | 'sistem';
+type ProfileSectionTab = 'tentang' | 'visi-misi' | 'pendidikan' | 'sistem';
 
 function getInitials(name: string): string {
   const clean = name.replace(/^(Prof\.|Dr\.|Drs\.|Ir\.|H\.|Hj\.)\s*/gi, '');
@@ -61,12 +62,52 @@ function getInitials(name: string): string {
 }
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
+  const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
   const [editVisible, setEditVisible] = useState(false);
 
-  // Form state for editing
+  // Form state for editing profile
   const [draft, setDraft] = useState<DeanProfile>(defaultProfile);
+
+  // Modal state for editing Visi & Misi Fakultas
+  const [visiModalVisible, setVisiModalVisible] = useState(false);
+  const [draftVisi, setDraftVisi] = useState(visiMisi.visi);
+  const [draftMisiSingkat, setDraftMisiSingkat] = useState(visiMisi.misiSingkat);
+  const [draftMisiLengkap, setDraftMisiLengkap] = useState(
+    visiMisi.misiLengkap.join('\n')
+  );
+  const [draftPeriodeRenstra, setDraftPeriodeRenstra] = useState(
+    visiMisi.periodeRenstra
+  );
+
+  const openEditVisiMisiModal = () => {
+    setDraftVisi(visiMisi.visi);
+    setDraftMisiSingkat(visiMisi.misiSingkat);
+    setDraftMisiLengkap(visiMisi.misiLengkap.join('\n'));
+    setDraftPeriodeRenstra(visiMisi.periodeRenstra);
+    setVisiModalVisible(true);
+  };
+
+  const handleSaveVisiMisi = () => {
+    if (!draftVisi.trim()) {
+      Alert.alert('Validasi', 'Visi Fakultas wajib diisi.');
+      return;
+    }
+    const parsedMisi = draftMisiLengkap
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    updateVisiMisi({
+      visi: draftVisi.trim(),
+      misiSingkat: draftMisiSingkat.trim() || visiMisi.misiSingkat,
+      misiLengkap:
+        parsedMisi.length > 0 ? parsedMisi : visiMisi.misiLengkap,
+      periodeRenstra: draftPeriodeRenstra.trim() || 'Renstra 2026–2030',
+    });
+    setVisiModalVisible(false);
+  };
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
@@ -208,8 +249,8 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
           {(
             [
               { id: 'tentang', label: 'Tentang' },
+              { id: 'visi-misi', label: 'Visi & Misi' },
               { id: 'pendidikan', label: 'Pendidikan' },
-              { id: 'pengalaman', label: 'Pengalaman' },
               { id: 'sistem', label: 'Sistem' },
             ] as const
           ).map((t) => {
@@ -263,14 +304,33 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
                 </View>
               </View>
             </>
+          ) : sectionTab === 'visi-misi' ? (
+            <>
+              <View style={styles.sysRow}>
+                <Text style={styles.sectionHeading}>Visi & Misi Fakultas</Text>
+                <TouchableOpacity onPress={openEditVisiMisiModal}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.secondary }}>
+                    Ubah
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.miniLabel}>VISI ({visiMisi.periodeRenstra})</Text>
+              <Text style={styles.bodyParagraph}>{visiMisi.visi}</Text>
+
+              <Text style={[styles.miniLabel, { marginTop: 4 }]}>MISI FAKULTAS</Text>
+              {visiMisi.misiLengkap.map((m, idx) => (
+                <Text key={`${idx}-${m}`} style={styles.bodyParagraph}>
+                  {idx + 1}. {m}
+                </Text>
+              ))}
+            </>
           ) : sectionTab === 'pendidikan' ? (
             <>
               <Text style={styles.sectionHeading}>Riwayat Pendidikan</Text>
               <Text style={styles.bodyParagraph}>{profile.pendidikan}</Text>
-            </>
-          ) : sectionTab === 'pengalaman' ? (
-            <>
-              <Text style={styles.sectionHeading}>Pengalaman Struktural</Text>
+              <Text style={[styles.sectionHeading, { marginTop: 8 }]}>
+                Pengalaman Struktural
+              </Text>
               <Text style={styles.bodyParagraph}>{profile.pengalaman}</Text>
             </>
           ) : (
@@ -311,6 +371,24 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             <Text style={styles.ctaText}>Edit Profil Dekan</Text>
           </View>
           <Ionicons name="arrow-forward" size={18} color={colors.secondary} />
+        </TouchableOpacity>
+
+        {/* Secondary Action Pill: Edit Visi & Misi Fakultas */}
+        <TouchableOpacity
+          style={[
+            styles.ctaButton,
+            { backgroundColor: colors.peach, marginTop: spacing.sm },
+          ]}
+          onPress={openEditVisiMisiModal}
+          activeOpacity={0.85}
+        >
+          <View style={styles.ctaLeft}>
+            <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
+            <Text style={[styles.ctaText, { color: colors.primary }]}>
+              Edit Visi & Misi Fakultas
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward" size={18} color={colors.primary} />
         </TouchableOpacity>
       </ScrollView>
 
@@ -418,6 +496,71 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
                 onPress={handleSaveProfile}
               >
                 <Text style={styles.saveBtnText}>Simpan Profil</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Edit Visi & Misi Fakultas */}
+      <Modal visible={visiModalVisible} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Visi & Misi Fakultas</Text>
+              <TouchableOpacity onPress={() => setVisiModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.formGap}>
+              <Text style={styles.miniLabel}>PERIODE RENSTRA</Text>
+              <TextInput
+                placeholder="mis. Renstra 2026–2030"
+                value={draftPeriodeRenstra}
+                onChangeText={setDraftPeriodeRenstra}
+                style={styles.input}
+              />
+
+              <Text style={styles.miniLabel}>VISI FAKULTAS *</Text>
+              <TextInput
+                placeholder="Visi Fakultas"
+                value={draftVisi}
+                onChangeText={setDraftVisi}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+
+              <Text style={styles.miniLabel}>
+                MISI SINGKAT (TAMPIL DI BERANDA)
+              </Text>
+              <TextInput
+                placeholder="Ringkasan Misi Fakultas"
+                value={draftMisiSingkat}
+                onChangeText={setDraftMisiSingkat}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+
+              <Text style={styles.miniLabel}>
+                POIN MISI LENGKAP (1 POIN PER BARIS)
+              </Text>
+              <TextInput
+                placeholder="Masukkan setiap poin misi di baris baru"
+                value={draftMisiLengkap}
+                onChangeText={setDraftMisiLengkap}
+                multiline
+                numberOfLines={5}
+                style={[styles.input, { minHeight: 110, textAlignVertical: 'top' }]}
+              />
+
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleSaveVisiMisi}
+              >
+                <Text style={styles.saveBtnText}>Simpan Visi & Misi</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
