@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Image,
   Modal,
@@ -26,6 +26,17 @@ interface DashboardScreenProps {
   onOpenModulesCatalog: () => void;
 }
 
+interface DashboardNotification {
+  id: string;
+  title: string;
+  subtitle: string;
+  tag: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  toneColor: string;
+  toneBg: string;
+  targetSubMenu: 'undangan' | 'notulensi';
+}
+
 export function DashboardScreen({
   modules,
   onOpenModule,
@@ -38,6 +49,66 @@ export function DashboardScreen({
   const { visiMisi } = useVisiMisi();
   const { invitations, attendance, photos, minutes } = useManajemenRapat();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
+  const [notifModalVisible, setNotifModalVisible] = useState(false);
+  const [readNotifIds, setReadNotifIds] = useState<Record<string, boolean>>({});
+
+  const notifications = useMemo<DashboardNotification[]>(() => {
+    const items: DashboardNotification[] = [];
+
+    invitations
+      .filter((inv) => inv.status === 'Berlangsung' || inv.status === 'Terjadwal')
+      .forEach((inv) => {
+        items.push({
+          id: `inv-${inv.id}-${inv.status}`,
+          title: inv.judul,
+          subtitle: `${inv.tanggal} • ${inv.waktu} • ${inv.lokasi}`,
+          tag: inv.status === 'Berlangsung' ? 'Sedang Berlangsung' : 'Rapat Terjadwal',
+          icon: 'calendar-outline',
+          toneColor: inv.status === 'Berlangsung' ? colors.warning : colors.primary,
+          toneBg: inv.status === 'Berlangsung' ? colors.warningBg : colors.primaryLight,
+          targetSubMenu: 'undangan',
+        });
+      });
+
+    minutes.forEach((m) => {
+      m.tindakLanjut
+        .filter((act) => !act.selesai)
+        .forEach((act) => {
+          items.push({
+            id: `act-${m.id}-${act.id}`,
+            title: act.tugas,
+            subtitle: `PIC: ${act.penanggungJawab} • Tenggat: ${act.tenggat}`,
+            tag: 'Tindak Lanjut',
+            icon: 'checkbox-outline',
+            toneColor: colors.secondary,
+            toneBg: colors.secondaryLight,
+            targetSubMenu: 'notulensi',
+          });
+        });
+    });
+
+    return items;
+  }, [invitations, minutes]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !readNotifIds[n.id]).length,
+    [notifications, readNotifIds]
+  );
+
+  const handleOpenNotification = (item: DashboardNotification) => {
+    setReadNotifIds((prev) => ({ ...prev, [item.id]: true }));
+    setNotifModalVisible(false);
+    onOpenModule('manajemen-rapat', item.targetSubMenu);
+  };
+
+  const handleMarkAllRead = () => {
+    const next: Record<string, boolean> = {};
+    notifications.forEach((n) => {
+      next[n.id] = true;
+    });
+    setReadNotifIds(next);
+    showToast('Semua notifikasi ditandai sudah dibaca.', 'success');
+  };
 
   const totalRapat = invitations.length;
   const totalTerjadwal = invitations.filter(
@@ -91,14 +162,21 @@ export function DashboardScreen({
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity
                 style={styles.bellBtn}
-                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+                onPress={() => setNotifModalVisible(true)}
+                accessibilityLabel="Notifikasi"
               >
                 <Ionicons
                   name="notifications"
                   size={21}
                   color={colors.primary}
                 />
-                <View style={styles.bellDot} />
+                {unreadCount > 0 ? (
+                  <View style={styles.bellBadge}>
+                    <Text style={styles.bellBadgeText}>
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </Text>
+                  </View>
+                ) : null}
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.bellBtn}
@@ -413,6 +491,107 @@ export function DashboardScreen({
           </View>
         </View>
       </Modal>
+
+      {/* Modal Pusat Notifikasi */}
+      <Modal
+        visible={notifModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setNotifModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={styles.modalTitle}>Pusat Notifikasi</Text>
+                {unreadCount > 0 ? (
+                  <View style={styles.notifCountPill}>
+                    <Text style={styles.notifCountText}>{unreadCount} baru</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {unreadCount > 0 ? (
+                  <TouchableOpacity onPress={handleMarkAllRead}>
+                    <Text style={styles.markReadText}>Tandai Dibaca</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity onPress={() => setNotifModalVisible(false)}>
+                  <Ionicons name="close" size={22} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.sm, paddingBottom: 16 }}
+            >
+              {notifications.length === 0 ? (
+                <View style={styles.notifEmptyWrap}>
+                  <Ionicons
+                    name="notifications-off-outline"
+                    size={36}
+                    color={colors.textMuted}
+                  />
+                  <Text style={styles.notifEmptyTitle}>Tidak Ada Notifikasi</Text>
+                  <Text style={styles.notifEmptySub}>
+                    Semua jadwal rapat dan rencana tindak lanjut sudah selesai.
+                  </Text>
+                </View>
+              ) : (
+                notifications.map((item) => {
+                  const isUnread = !readNotifIds[item.id];
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[
+                        styles.notifItem,
+                        isUnread && styles.notifItemUnread,
+                      ]}
+                      onPress={() => handleOpenNotification(item)}
+                      activeOpacity={0.8}
+                    >
+                      <View
+                        style={[
+                          styles.notifIconWrap,
+                          { backgroundColor: item.toneBg },
+                        ]}
+                      >
+                        <Ionicons
+                          name={item.icon}
+                          size={18}
+                          color={item.toneColor}
+                        />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <View style={styles.notifTagRow}>
+                          <Text
+                            style={[styles.notifTag, { color: item.toneColor }]}
+                          >
+                            {item.tag}
+                          </Text>
+                          {isUnread ? <View style={styles.notifUnreadDot} /> : null}
+                        </View>
+                        <Text style={styles.notifTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.notifSub} numberOfLines={2}>
+                          {item.subtitle}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.textMuted}
+                      />
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -463,6 +642,101 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.secondary,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+  },
+  bellBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  notifCountPill: {
+    backgroundColor: colors.secondaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  notifCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.secondary,
+  },
+  markReadText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  notifEmptyWrap: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+    gap: 6,
+  },
+  notifEmptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  notifEmptySub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  notifItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  notifItemUnread: {
+    backgroundColor: colors.surface,
+    borderColor: colors.peachBorder,
+  },
+  notifIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  notifTag: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  notifUnreadDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.secondary,
+  },
+  notifTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  notifSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
   },
   heroCard: {
     backgroundColor: '#E8F0FC',
