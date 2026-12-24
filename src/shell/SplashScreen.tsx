@@ -1,107 +1,131 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../core/theme';
 
 const campusHeroImg = require('../../assets/campus-hero.png');
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface SplashScreenProps {
   onFinish: () => void;
 }
 
 export function SplashScreen({ onFinish }: SplashScreenProps) {
-  const logoScale = useRef(new Animated.Value(0.6)).current;
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+
+  const logoScale = useRef(new Animated.Value(0.55)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
-  const pulseScale = useRef(new Animated.Value(1)).current;
-  const pulseOpacity = useRef(new Animated.Value(0.55)).current;
-  const textTranslateY = useRef(new Animated.Value(22)).current;
+  const pulseScale = useRef(new Animated.Value(0.95)).current;
+  const pulseOpacity = useRef(new Animated.Value(0.65)).current;
+  const textTranslateY = useRef(new Animated.Value(24)).current;
   const textOpacity = useRef(new Animated.Value(0)).current;
-  const progressWidth = useRef(new Animated.Value(0)).current;
+  const progressScale = useRef(new Animated.Value(0)).current;
   const containerOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      onFinishRef.current();
+    };
+
     // Pulse loop for outer ring
     const pulseLoop = Animated.loop(
       Animated.parallel([
         Animated.timing(pulseScale, {
-          toValue: 1.45,
-          duration: 1200,
+          toValue: 1.5,
+          duration: 1100,
           easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(pulseOpacity, {
           toValue: 0,
-          duration: 1200,
+          duration: 1100,
           easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ])
     );
     pulseLoop.start();
 
-    // Entrance sequence + progress fill + exit fade
-    Animated.sequence([
+    // Entrance sequence + progress fill + exit fade (all consistent driver)
+    const sequence = Animated.sequence([
       Animated.parallel([
         Animated.spring(logoScale, {
           toValue: 1,
-          friction: 6,
-          tension: 70,
-          useNativeDriver: true,
+          friction: 5,
+          tension: 65,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 420,
-          useNativeDriver: true,
+          duration: 450,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
       Animated.parallel([
         Animated.timing(textTranslateY, {
           toValue: 0,
-          duration: 380,
+          duration: 420,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(textOpacity, {
           toValue: 1,
-          duration: 380,
-          useNativeDriver: true,
+          duration: 420,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.timing(progressWidth, {
+        Animated.timing(progressScale, {
           toValue: 1,
-          duration: 1150,
+          duration: 1500,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: false,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
+      Animated.delay(250),
       Animated.timing(containerOpacity, {
         toValue: 0,
-        duration: 280,
-        useNativeDriver: true,
+        duration: 320,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
-    ]).start(() => {
+    ]);
+
+    sequence.start(() => {
       pulseLoop.stop();
-      onFinish();
+      done();
     });
 
-    return () => {
+    // Fallback safety timer in case an animation callback is skipped
+    const fallbackTimer = setTimeout(() => {
       pulseLoop.stop();
+      done();
+    }, 3400);
+
+    return () => {
+      clearTimeout(fallbackTimer);
+      pulseLoop.stop();
+      sequence.stop();
     };
   }, [
     containerOpacity,
     logoOpacity,
     logoScale,
-    onFinish,
-    progressWidth,
+    progressScale,
     pulseOpacity,
     pulseScale,
     textOpacity,
     textTranslateY,
   ]);
-
-  const barInterpolated = progressWidth.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
 
   return (
     <Animated.View style={[styles.root, { opacity: containerOpacity }]}>
@@ -129,7 +153,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
               },
             ]}
           >
-            <Ionicons name="school" size={42} color="#FFFFFF" />
+            <Ionicons name="school" size={44} color="#FFFFFF" />
           </Animated.View>
         </View>
 
@@ -156,7 +180,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         </Animated.View>
       </View>
 
-      {/* Bottom Campus Silhouette & Progress Bar */}
+      {/* Bottom Campus Silhouette & Animated Progress Bar */}
       <View style={styles.bottomWrap}>
         <Image
           source={campusHeroImg}
@@ -165,7 +189,20 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         />
         <View style={styles.progressTrack}>
           <Animated.View
-            style={[styles.progressFill, { width: barInterpolated }]}
+            style={[
+              styles.progressFill,
+              {
+                transform: [
+                  {
+                    translateX: progressScale.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-140, 0],
+                    }),
+                  },
+                  { scaleX: progressScale },
+                ],
+              },
+            ]}
           />
         </View>
         <Text style={styles.loadingHint}>Menyiapkan Portal Dekanat...</Text>
@@ -213,8 +250,8 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   emblemOuter: {
-    width: 116,
-    height: 116,
+    width: 120,
+    height: 120,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -227,8 +264,8 @@ const styles = StyleSheet.create({
     borderColor: colors.secondary,
   },
   emblemBox: {
-    width: 92,
-    height: 92,
+    width: 94,
+    height: 94,
     borderRadius: 28,
     backgroundColor: colors.secondary,
     alignItems: 'center',
@@ -292,13 +329,14 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   progressTrack: {
-    width: '100%',
+    width: 280,
     height: 5,
     borderRadius: radius.full,
     backgroundColor: 'rgba(255,255,255,0.16)',
     overflow: 'hidden',
   },
   progressFill: {
+    width: '100%',
     height: '100%',
     borderRadius: radius.full,
     backgroundColor: colors.secondary,

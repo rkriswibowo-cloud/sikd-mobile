@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -62,9 +62,10 @@ function AppShellContent() {
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
+  const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
   if (!splashDone) {
-    return <SplashScreen onFinish={() => setSplashDone(true)} />;
+    return <SplashScreen onFinish={handleSplashFinish} />;
   }
 
   if (isAuthLoading) {
