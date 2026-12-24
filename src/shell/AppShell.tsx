@@ -17,6 +17,7 @@ import { isFirebaseConfigured } from '../core/firebase';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
 import { ToastProvider, useToast } from '../core/toastStore';
+import { AppUpdateProvider } from '../core/updateStore';
 import { useResponsive } from '../core/useResponsive';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
@@ -453,9 +454,11 @@ export function AppShell() {
   return (
     <ToastProvider>
       <ConfirmProvider>
-        <AuthProvider>
-          <AppShellContent />
-        </AuthProvider>
+        <AppUpdateProvider>
+          <AuthProvider>
+            <AppShellContent />
+          </AuthProvider>
+        </AppUpdateProvider>
       </ConfirmProvider>
     </ToastProvider>
   );

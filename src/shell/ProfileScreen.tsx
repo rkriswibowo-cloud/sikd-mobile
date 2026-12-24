@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -20,6 +21,7 @@ import { useConfirm } from '../core/confirmStore';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
+import { useAppUpdate } from '../core/updateStore';
 import { useVisiMisi } from '../core/visiMisiStore';
 import { useManajemenRapat } from '../modules/manajemen-rapat/store';
 
@@ -78,6 +80,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   } = useAuth();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
+  const { isChecking, checkForUpdates } = useAppUpdate();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const { invitations, attendance } = useManajemenRapat();
   const totalRapat = invitations.length;
@@ -531,6 +534,57 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             trackColor={{ false: colors.border, true: colors.secondary }}
             thumbColor="#FFFFFF"
           />
+        </View>
+
+        {/* Pembaruan Aplikasi OTA Card */}
+        <View style={styles.bioCard}>
+          <View
+            style={[
+              styles.bioIconWrap,
+              { backgroundColor: colors.primaryLight },
+            ]}
+          >
+            <Ionicons
+              name="cloud-download-outline"
+              size={22}
+              color={colors.primary}
+            />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.bioTitle}>Pembaruan Aplikasi</Text>
+            <Text style={styles.bioSub}>
+              Versi 1.0.0 • Update modul tanpa compile ulang
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => checkForUpdates(true)}
+            disabled={isChecking}
+            activeOpacity={0.85}
+            style={{
+              backgroundColor: colors.primary,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: radius.sm,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            {isChecking ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons name="refresh-outline" size={15} color="#FFFFFF" />
+            )}
+            <Text
+              style={{
+                color: '#FFFFFF',
+                fontSize: 12,
+                fontWeight: '700',
+              }}
+            >
+              {isChecking ? 'Cek...' : 'Cek Pembaruan'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Primary Action Pill CTA (matching bottom button in reference) */}
