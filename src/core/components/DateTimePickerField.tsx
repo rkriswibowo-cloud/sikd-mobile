@@ -226,43 +226,64 @@ export function DatePickerField({
               ))}
             </View>
 
-            {/* Day Grid */}
+            {/* Day Grid (explicit 7-column rows for pixel-perfect alignment) */}
             <View style={styles.daysGrid}>
-              {calendarCells.map((day, idx) => {
-                if (day === null) {
-                  return <View key={`empty-${idx}`} style={styles.dayCell} />;
-                }
-                const isSelected =
-                  selected.getFullYear() === viewYear &&
-                  selected.getMonth() === viewMonth &&
-                  selected.getDate() === day;
-                const isToday =
-                  today.getFullYear() === viewYear &&
-                  today.getMonth() === viewMonth &&
-                  today.getDate() === day;
+              {Array.from(
+                { length: Math.ceil(calendarCells.length / 7) },
+                (_, rowIdx) => (
+                  <View key={`row-${rowIdx}`} style={styles.calendarRow}>
+                    {calendarCells
+                      .slice(rowIdx * 7, rowIdx * 7 + 7)
+                      .map((day, colIdx) => {
+                        if (day === null) {
+                          return (
+                            <View
+                              key={`empty-${rowIdx}-${colIdx}`}
+                              style={styles.dayCell}
+                            />
+                          );
+                        }
+                        const isSelected =
+                          selected.getFullYear() === viewYear &&
+                          selected.getMonth() === viewMonth &&
+                          selected.getDate() === day;
+                        const isToday =
+                          today.getFullYear() === viewYear &&
+                          today.getMonth() === viewMonth &&
+                          today.getDate() === day;
 
-                return (
-                  <TouchableOpacity
-                    key={`d-${day}`}
-                    style={[
-                      styles.dayCell,
-                      isToday && !isSelected && styles.dayToday,
-                      isSelected && styles.daySelected,
-                    ]}
-                    onPress={() => setSelected(new Date(viewYear, viewMonth, day))}
-                  >
-                    <Text
-                      style={[
-                        styles.dayText,
-                        isToday && !isSelected && styles.dayTodayText,
-                        isSelected && styles.daySelectedText,
-                      ]}
-                    >
-                      {day}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                        return (
+                          <TouchableOpacity
+                            key={`d-${day}`}
+                            style={styles.dayCell}
+                            activeOpacity={0.7}
+                            onPress={() =>
+                              setSelected(new Date(viewYear, viewMonth, day))
+                            }
+                          >
+                            <View
+                              style={[
+                                styles.dayCircle,
+                                isToday && !isSelected && styles.dayToday,
+                                isSelected && styles.daySelected,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.dayText,
+                                  isToday && !isSelected && styles.dayTodayText,
+                                  isSelected && styles.daySelectedText,
+                                ]}
+                              >
+                                {day}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                  </View>
+                )
+              )}
             </View>
 
             {/* Footer */}
@@ -573,25 +594,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   weekLabel: {
-    width: '14.28%',
+    flex: 1,
     textAlign: 'center',
     fontSize: 11,
     fontWeight: '700',
     color: colors.textMuted,
   },
   daysGrid: {
+    gap: 4,
+  },
+  calendarRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    height: 44,
   },
   dayCell: {
-    width: '14.28%',
-    aspectRatio: 1,
+    flex: 1,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+  },
+  dayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dayToday: {
     backgroundColor: colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: '#BFD4F2',
   },
   daySelected: {
     backgroundColor: colors.secondary,
@@ -600,6 +633,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: 'center',
   },
   dayTodayText: {
     color: colors.primary,
