@@ -16,6 +16,7 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { useAuth } from '../core/authStore';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
+import { useToast } from '../core/toastStore';
 import { useVisiMisi } from '../core/visiMisiStore';
 
 interface ProfileScreenProps {
@@ -64,6 +65,7 @@ function getInitials(name: string): string {
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
@@ -109,6 +111,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
       periodeRenstra: draftPeriodeRenstra.trim() || 'Renstra 2026–2030',
     });
     setVisiModalVisible(false);
+    showToast('Visi & Misi Fakultas berhasil disimpan.', 'success');
   };
 
   useEffect(() => {
@@ -153,6 +156,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
     const next = { ...draft, nama: draft.nama.trim() };
     setProfile(next);
     setEditVisible(false);
+    showToast('Profil Dekan berhasil diperbarui.', 'success');
 
     if (isFirebaseConfigured && db) {
       const cleanPayload: Record<string, unknown> = { ...next };
@@ -405,7 +409,14 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               `Keluar dari akun ${user?.email ?? 'Anda'}?`,
               [
                 { text: 'Batal', style: 'cancel' },
-                { text: 'Keluar', style: 'destructive', onPress: () => logout() },
+                {
+                  text: 'Keluar',
+                  style: 'destructive',
+                  onPress: async () => {
+                    await logout();
+                    showToast('Berhasil keluar dari akun.', 'info');
+                  },
+                },
               ]
             );
           }}

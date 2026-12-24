@@ -14,11 +14,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../core/authStore';
 import { colors, radius, spacing } from '../core/theme';
+import { useToast } from '../core/toastStore';
 
 export function LoginScreen() {
-  const { login, signup, resetPassword } = useAuth();
+  const { login, resetPassword } = useAuth();
+  const { showToast } = useToast();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,13 +35,12 @@ export function LoginScreen() {
 
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await login(email, password);
-      } else {
-        await signup(email, password);
-      }
+      await login(email, password);
+      showToast('Login berhasil! Selamat datang di SIKD Mobile.', 'success');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Terjadi kesalahan.');
+      const msg = err instanceof Error ? err.message : 'Terjadi kesalahan.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -56,14 +56,11 @@ export function LoginScreen() {
     }
     try {
       await resetPassword(email);
-      Alert.alert(
-        'Email Terkirim',
-        `Tautan reset password telah dikirim ke ${email.trim()}.`
-      );
+      showToast(`Tautan reset password dikirim ke ${email.trim()}`, 'info');
     } catch (err) {
-      Alert.alert(
-        'Gagal',
-        err instanceof Error ? err.message : 'Tidak dapat mengirim email reset.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal mengirim email reset.',
+        'error'
       );
     }
   };
@@ -85,9 +82,7 @@ export function LoginScreen() {
         >
           {/* Top Centered Title */}
           <View style={styles.headerWrap}>
-            <Text style={styles.topTitle}>
-              {mode === 'login' ? 'Login' : 'Daftar'}
-            </Text>
+            <Text style={styles.topTitle}>Login</Text>
             <Text style={styles.topSubtitle}>
               SIKD Mobile • Sistem Informasi Kinerja Dekan
             </Text>
@@ -95,16 +90,11 @@ export function LoginScreen() {
 
           {/* Main Angled White Card */}
           <View style={styles.card}>
-            {/* Top-right diagonal orange ribbon accent */}
             <View style={styles.cardDiagonalTop} />
 
-            <Text style={styles.greeting}>
-              {mode === 'login' ? 'Hello!' : 'Buat Akun'}
-            </Text>
+            <Text style={styles.greeting}>Hello!</Text>
             <Text style={styles.greetingSub}>
-              {mode === 'login'
-                ? 'Masuk dengan akun Dekanat Anda'
-                : 'Daftarkan email untuk akses SIKD'}
+              Masuk dengan akun Dekanat Anda
             </Text>
 
             {errorMsg ? (
@@ -160,14 +150,12 @@ export function LoginScreen() {
               </TouchableOpacity>
             </View>
 
-            {mode === 'login' ? (
-              <TouchableOpacity
-                onPress={handleForgotPassword}
-                style={styles.forgotWrap}
-              >
-                <Text style={styles.forgotText}>Lupa Password?</Text>
-              </TouchableOpacity>
-            ) : null}
+            <TouchableOpacity
+              onPress={handleForgotPassword}
+              style={styles.forgotWrap}
+            >
+              <Text style={styles.forgotText}>Lupa Password?</Text>
+            </TouchableOpacity>
 
             {/* Bottom-left Royal King Orange Arrow CTA */}
             <View style={styles.cardBottomRow}>
@@ -184,27 +172,8 @@ export function LoginScreen() {
                 )}
               </TouchableOpacity>
 
-              <Text style={styles.submitHint}>
-                {mode === 'login' ? 'Masuk Sekarang' : 'Daftar Akun'}
-              </Text>
+              <Text style={styles.submitHint}>Masuk Sekarang</Text>
             </View>
-          </View>
-
-          {/* Bottom Toggle */}
-          <View style={styles.footerWrap}>
-            <TouchableOpacity
-              onPress={() => {
-                setErrorMsg(null);
-                setMode((m) => (m === 'login' ? 'signup' : 'login'));
-              }}
-            >
-              <Text style={styles.switchText}>
-                {mode === 'login' ? 'Pengguna Baru? ' : 'Sudah punya akun? '}
-                <Text style={styles.switchTextBold}>
-                  {mode === 'login' ? 'Daftar' : 'Login'}
-                </Text>
-              </Text>
-            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -215,7 +184,7 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.primary, // Blue Navy
+    backgroundColor: colors.primary,
     overflow: 'hidden',
   },
   bgAccentTopRight: {
@@ -225,7 +194,7 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 48,
-    backgroundColor: colors.secondary, // Royal King Orange
+    backgroundColor: colors.secondary,
     opacity: 0.9,
     transform: [{ rotate: '28deg' }],
   },
@@ -346,7 +315,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 52,
     borderRadius: 18,
-    backgroundColor: colors.secondary, // Royal King Orange
+    backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.secondary,
@@ -359,30 +328,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.primary,
-  },
-  footerWrap: {
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  switchText: {
-    fontSize: 14,
-    color: '#E2E8F0',
-  },
-  switchTextBold: {
-    fontWeight: '800',
-    color: colors.secondary,
-  },
-  demoBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 7,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  demoBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#E2E8F0',
   },
 });

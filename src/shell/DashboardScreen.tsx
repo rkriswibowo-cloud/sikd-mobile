@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../core/authStore';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
+import { useToast } from '../core/toastStore';
 import { useVisiMisi } from '../core/visiMisiStore';
 
 interface DashboardScreenProps {
@@ -26,6 +27,7 @@ export function DashboardScreen({
   onOpenModulesCatalog,
 }: DashboardScreenProps) {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const { visiMisi } = useVisiMisi();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
 
@@ -35,7 +37,14 @@ export function DashboardScreen({
       `Keluar dari akun ${user?.email ?? 'Anda'}?`,
       [
         { text: 'Batal', style: 'cancel' },
-        { text: 'Keluar', style: 'destructive', onPress: () => logout() },
+        {
+          text: 'Keluar',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            showToast('Berhasil keluar dari akun.', 'info');
+          },
+        },
       ]
     );
   };

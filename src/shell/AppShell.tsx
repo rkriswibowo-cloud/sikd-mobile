@@ -14,6 +14,7 @@ import { StatusBadge } from '../core/components/StatusBadge';
 import { AuthProvider, useAuth } from '../core/authStore';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
+import { ToastProvider } from '../core/toastStore';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
@@ -255,9 +256,11 @@ function AppShellContent() {
 
 export function AppShell() {
   return (
-    <AuthProvider>
-      <AppShellContent />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <AppShellContent />
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 
