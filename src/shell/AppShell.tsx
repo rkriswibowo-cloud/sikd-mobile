@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,10 +12,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
 import { AuthProvider, useAuth } from '../core/authStore';
-import { ConfirmProvider } from '../core/confirmStore';
+import { ConfirmProvider, useConfirm } from '../core/confirmStore';
+import { isFirebaseConfigured } from '../core/firebase';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
-import { ToastProvider } from '../core/toastStore';
+import { ToastProvider, useToast } from '../core/toastStore';
+import { useResponsive } from '../core/useResponsive';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
@@ -51,9 +52,10 @@ const upcomingModules = [
 ];
 
 function AppShellContent() {
-  const { user, isAuthLoading } = useAuth();
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
+  const { user, isAuthLoading, logout } = useAuth();
+  const { confirm } = useConfirm();
+  const { showToast } = useToast();
+  const { isWebDesktop } = useResponsive();
 
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
@@ -94,6 +96,21 @@ function AppShellContent() {
     setShellTab(tab);
   };
 
+  const handleDesktopLogout = () => {
+    confirm({
+      title: 'Keluar dari Akun?',
+      message: `Anda akan keluar dari akun ${user.email ?? 'Dekanat'} dan kembali ke halaman Login.`,
+      confirmLabel: 'Ya, Keluar',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'log-out-outline',
+      onConfirm: async () => {
+        await logout();
+        showToast('Berhasil keluar dari akun.', 'info');
+      },
+    });
+  };
+
   const renderModulesTab = () => (
     <ScrollView contentContainerStyle={styles.tabContent}>
       <Text style={styles.tabTitle}>Katalog Modul SIKD</Text>
@@ -101,41 +118,64 @@ function AppShellContent() {
         Modul aktif dan modul yang akan ditambahkan secara bertahap.
       </Text>
 
-      {enabledModules.map((mod) => (
-        <Card key={mod.id} accentColor={mod.accentColor} style={styles.modCard}>
-          <TouchableOpacity
-            style={styles.modRow}
-            onPress={() => openModule(mod.id)}
+      <View style={isWebDesktop ? styles.webModulesGrid : undefined}>
+        {enabledModules.map((mod) => (
+          <Card
+            key={mod.id}
+            accentColor={mod.accentColor}
+            style={
+              isWebDesktop
+                ? { ...styles.modCard, width: '48.8%' }
+                : styles.modCard
+            }
           >
-            <View style={styles.modIcon}>
-              <Ionicons name={mod.icon} size={22} color={mod.accentColor} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.modTitle}>{mod.title}</Text>
-              <Text style={styles.modDesc}>{mod.subtitle}</Text>
-            </View>
-            <StatusBadge label="Aktif" tone="success" />
-          </TouchableOpacity>
-        </Card>
-      ))}
+            <TouchableOpacity
+              style={styles.modRow}
+              onPress={() => openModule(mod.id)}
+            >
+              <View style={styles.modIcon}>
+                <Ionicons name={mod.icon} size={22} color={mod.accentColor} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modTitle}>{mod.title}</Text>
+                <Text style={styles.modDesc}>{mod.subtitle}</Text>
+              </View>
+              <StatusBadge label="Aktif" tone="success" />
+            </TouchableOpacity>
+          </Card>
+        ))}
+      </View>
 
       <Text style={[styles.tabSubtitle, { marginTop: spacing.md }]}>
         Modul Mendatang (Coming Soon)
       </Text>
-      {upcomingModules.map((up) => (
-        <Card key={up.title} style={styles.modCard}>
-          <View style={styles.modRow}>
-            <View style={styles.modIconMuted}>
-              <Ionicons name={up.icon} size={20} color={colors.textSecondary} />
+      <View style={isWebDesktop ? styles.webModulesGrid : styles.upcomingCol}>
+        {upcomingModules.map((up) => (
+          <Card
+            key={up.title}
+            style={
+              isWebDesktop
+                ? { ...styles.modCard, width: '32%' }
+                : styles.modCard
+            }
+          >
+            <View style={styles.modRow}>
+              <View style={styles.modIconMuted}>
+                <Ionicons
+                  name={up.icon}
+                  size={20}
+                  color={colors.textSecondary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modTitle}>{up.title}</Text>
+                <Text style={styles.modDesc}>{up.desc}</Text>
+              </View>
+              <StatusBadge label="Coming Soon" tone="warning" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.modTitle}>{up.title}</Text>
-              <Text style={styles.modDesc}>{up.desc}</Text>
-            </View>
-            <StatusBadge label="Coming Soon" tone="warning" />
-          </View>
-        </Card>
-      ))}
+          </Card>
+        ))}
+      </View>
     </ScrollView>
   );
 
@@ -158,7 +198,7 @@ function AppShellContent() {
       iconActive: 'calendar' as const,
       iconInactive: 'calendar-outline' as const,
       active: isInsideRapat,
-      onPress: () => openModule('manajemen-rapat'),
+      onPress: () => openModule('manajemen-rapat', 'undangan'),
     },
     {
       key: 'modules',
@@ -178,15 +218,30 @@ function AppShellContent() {
     },
   ];
 
+  const rapatSubMenus = [
+    { id: 'undangan', label: 'Undangan Rapat', icon: 'mail-outline' as const },
+    { id: 'daftar-hadir', label: 'Daftar Hadir', icon: 'people-outline' as const },
+    { id: 'foto', label: 'Foto Rapat', icon: 'camera-outline' as const },
+    { id: 'notulensi', label: 'Notulensi Rapat', icon: 'document-text-outline' as const },
+  ];
+
+  const desktopPageTitle = isInsideRapat
+    ? 'Manajemen Rapat'
+    : shellTab === 'modules'
+      ? 'Katalog Modul SIKD'
+      : shellTab === 'profile'
+        ? 'Profil Dekan'
+        : 'Dashboard Kinerja Dekan';
+
   return (
     <VisiMisiProvider>
       <SafeAreaView
         style={styles.safeArea}
         edges={['top', 'bottom', 'left', 'right']}
       >
-        <View style={[styles.shellBody, isDesktop && styles.shellBodyDesktop]}>
-          {/* Desktop Left Sidebar */}
-          {isDesktop ? (
+        <View style={[styles.shellBody, isWebDesktop && styles.shellBodyDesktop]}>
+          {/* Web Desktop Left Sidebar (does NOT render on Android/iOS APK) */}
+          {isWebDesktop ? (
             <View style={styles.sidebar}>
               <View style={styles.sidebarBrand}>
                 <View style={styles.brandIcon}>
@@ -198,48 +253,133 @@ function AppShellContent() {
                 </View>
               </View>
 
-              <View style={styles.sidebarNav}>
+              <ScrollView
+                style={styles.sidebarNavScroll}
+                contentContainerStyle={styles.sidebarNav}
+                showsVerticalScrollIndicator={false}
+              >
+                <Text style={styles.sidebarSectionLabel}>NAVIGASI UTAMA</Text>
                 {navItems.map((item) => (
-                  <TouchableOpacity
-                    key={item.key}
-                    style={[
-                      styles.sidebarItem,
-                      item.active && styles.sidebarItemActive,
-                    ]}
-                    onPress={item.onPress}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name={item.active ? item.iconActive : item.iconInactive}
-                      size={19}
-                      color={item.active ? '#FFFFFF' : '#94A3B8'}
-                    />
-                    <Text
+                  <View key={item.key}>
+                    <TouchableOpacity
                       style={[
-                        styles.sidebarLabel,
-                        item.active && styles.sidebarLabelActive,
+                        styles.sidebarItem,
+                        item.active && styles.sidebarItemActive,
                       ]}
+                      onPress={item.onPress}
+                      activeOpacity={0.8}
                     >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
+                      <Ionicons
+                        name={item.active ? item.iconActive : item.iconInactive}
+                        size={19}
+                        color={item.active ? '#FFFFFF' : '#94A3B8'}
+                      />
+                      <Text
+                        style={[
+                          styles.sidebarLabel,
+                          item.active && styles.sidebarLabelActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+
+                    {/* Nested sub-menus under Manajemen Rapat on Desktop */}
+                    {item.key === 'rapat' ? (
+                      <View style={styles.subNavGroup}>
+                        {rapatSubMenus.map((sub) => {
+                          const subActive =
+                            isInsideRapat &&
+                            (activeRoute?.subMenuId ?? 'undangan') === sub.id;
+                          return (
+                            <TouchableOpacity
+                              key={sub.id}
+                              style={[
+                                styles.subNavItem,
+                                subActive && styles.subNavItemActive,
+                              ]}
+                              onPress={() => openModule('manajemen-rapat', sub.id)}
+                            >
+                              <Ionicons
+                                name={sub.icon}
+                                size={15}
+                                color={subActive ? colors.secondary : '#94A3B8'}
+                              />
+                              <Text
+                                style={[
+                                  styles.subNavLabel,
+                                  subActive && styles.subNavLabelActive,
+                                ]}
+                              >
+                                {sub.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+                  </View>
                 ))}
-              </View>
+              </ScrollView>
 
               <View style={styles.sidebarFooter}>
-                <View style={styles.syncDot} />
-                <Text style={styles.sidebarUser} numberOfLines={1}>
-                  {user.email}
-                </Text>
+                <View style={styles.sidebarUserRow}>
+                  <View style={styles.syncDot} />
+                  <Text style={styles.sidebarUser} numberOfLines={1}>
+                    {user.email}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.sidebarLogoutBtn}
+                  onPress={handleDesktopLogout}
+                >
+                  <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
+                  <Text style={styles.sidebarLogoutText}>Keluar Akun</Text>
+                </TouchableOpacity>
               </View>
             </View>
           ) : null}
 
           <View style={styles.mainColumn}>
+            {/* Web Desktop Top Bar */}
+            {isWebDesktop ? (
+              <View style={styles.desktopTopBar}>
+                <View>
+                  <Text style={styles.desktopTopTitle}>{desktopPageTitle}</Text>
+                  <Text style={styles.desktopTopSub}>
+                    Sistem Informasi Kinerja Dekan • Universitas Anwar Medika
+                  </Text>
+                </View>
+                <View style={styles.desktopTopRight}>
+                  <View style={styles.syncPill}>
+                    <View style={styles.syncDot} />
+                    <Text style={styles.syncPillText}>
+                      {isFirebaseConfigured
+                        ? 'Firestore Real-Time'
+                        : 'Mode Lokal'}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.desktopUserChip}
+                    onPress={() => switchShellTab('profile')}
+                  >
+                    <Ionicons
+                      name="person-circle-outline"
+                      size={20}
+                      color={colors.primary}
+                    />
+                    <Text style={styles.desktopUserEmail} numberOfLines={1}>
+                      {user.email}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null}
+
             <View
               style={[
                 styles.shellContent,
-                isDesktop && styles.shellContentDesktop,
+                isWebDesktop && styles.shellContentDesktop,
               ]}
             >
               {ActiveComponent && activeRoute ? (
@@ -260,8 +400,8 @@ function AppShellContent() {
               )}
             </View>
 
-            {/* Mobile Floating Dock-Style Navigation */}
-            {!isDesktop ? (
+            {/* Mobile & APK Floating Dock-Style Navigation */}
+            {!isWebDesktop ? (
               <View style={styles.dockWrapper}>
                 <View style={styles.dockBar}>
                   {navItems.map((item) => (
@@ -323,7 +463,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   sidebar: {
-    width: 248,
+    width: 264,
     backgroundColor: colors.primary,
     padding: spacing.lg,
     justifyContent: 'space-between',
@@ -337,9 +477,9 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.12)',
   },
   brandIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -353,17 +493,27 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#CBD5E1',
   },
-  sidebarNav: {
+  sidebarNavScroll: {
     flex: 1,
+  },
+  sidebarNav: {
     paddingTop: spacing.lg,
-    gap: spacing.xs,
+    gap: 4,
+  },
+  sidebarSectionLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    color: '#7A90B8',
+    marginBottom: 6,
+    paddingHorizontal: spacing.sm,
   },
   sidebarItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderRadius: radius.sm,
   },
   sidebarItemActive: {
@@ -378,13 +528,44 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
   },
-  sidebarFooter: {
+  subNavGroup: {
+    marginLeft: 18,
+    paddingLeft: 12,
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(255,255,255,0.14)',
+    marginVertical: 4,
+    gap: 2,
+  },
+  subNavItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  subNavItemActive: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  subNavLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#9FB1CF',
+  },
+  subNavLabelActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  sidebarFooter: {
+    gap: spacing.sm,
     paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.12)',
+  },
+  sidebarUserRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   syncDot: {
     width: 8,
@@ -394,9 +575,78 @@ const styles = StyleSheet.create({
   },
   sidebarUser: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     color: '#CBD5E1',
     fontWeight: '600',
+  },
+  sidebarLogoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: radius.sm,
+    backgroundColor: 'rgba(185, 28, 28, 0.22)',
+  },
+  sidebarLogoutText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FCA5A5',
+  },
+  desktopTopBar: {
+    height: 66,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingHorizontal: spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  desktopTopTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  desktopTopSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  desktopTopRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  syncPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.successBg,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+  },
+  syncPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.success,
+  },
+  desktopUserChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    maxWidth: 220,
+  },
+  desktopUserEmail: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
   },
   mainColumn: {
     flex: 1,
@@ -405,7 +655,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   shellContentDesktop: {
-    maxWidth: 1060,
+    maxWidth: 1280,
     width: '100%',
     alignSelf: 'center',
   },
@@ -464,6 +714,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     marginBottom: 4,
+  },
+  webModulesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  upcomingCol: {
+    gap: spacing.sm,
   },
   modCard: {
     padding: spacing.md,

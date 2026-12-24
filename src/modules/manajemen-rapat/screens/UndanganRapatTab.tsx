@@ -17,6 +17,7 @@ import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadg
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
+import { useResponsive } from '../../../core/useResponsive';
 import { useManajemenRapat } from '../store';
 import type {
   AttachmentSource,
@@ -50,6 +51,7 @@ const statusChoices: MeetingStatus[] = [
 export function UndanganRapatTab() {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
+  const { isWebDesktop } = useResponsive();
   const {
     invitations,
     addInvitation,
@@ -351,8 +353,20 @@ export function UndanganRapatTab() {
             </Text>
           </Card>
         ) : (
-          filtered.map((item) => (
-            <Card key={item.id} style={styles.card}>
+          <View
+            style={
+              isWebDesktop
+                ? { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }
+                : { gap: spacing.md }
+            }
+          >
+            {filtered.map((item) => (
+              <Card
+                key={item.id}
+                style={
+                  isWebDesktop ? { ...styles.card, width: '48.8%' } : styles.card
+                }
+              >
               <View style={styles.cardHeader}>
                 <Text style={styles.nomorSurat}>{item.nomorSurat}</Text>
                 <StatusBadge label={item.status} tone={statusTone[item.status]} />
@@ -471,7 +485,8 @@ export function UndanganRapatTab() {
                 </View>
               </View>
             </Card>
-          ))
+          ))}
+          </View>
         )}
       </ScrollView>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -32,6 +32,12 @@ function ManajemenRapatContent({
   const [activeTab, setActiveTab] = useState(
     initialSubMenuId ?? manajemenRapatSubMenus[0].id
   );
+
+  useEffect(() => {
+    if (initialSubMenuId) {
+      setActiveTab(initialSubMenuId);
+    }
+  }, [initialSubMenuId]);
 
   const renderTabContent = () => {
     if (isLoading) {

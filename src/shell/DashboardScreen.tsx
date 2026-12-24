@@ -14,6 +14,7 @@ import { useConfirm } from '../core/confirmStore';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
+import { useResponsive } from '../core/useResponsive';
 import { useVisiMisi } from '../core/visiMisiStore';
 
 const campusHeroImg = require('../../assets/campus-hero.png');
@@ -32,6 +33,7 @@ export function DashboardScreen({
   const { user, logout } = useAuth();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
+  const { isWebDesktop } = useResponsive();
   const { visiMisi } = useVisiMisi();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
 
@@ -56,69 +58,115 @@ export function DashboardScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Greeting Header */}
-        <View style={styles.topHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroHeading}>Sistem Informasi</Text>
-            <Text style={styles.heroHeading}>
-              Kinerja <Text style={styles.heroHeadingAccent}>Dekan</Text>
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TouchableOpacity
-              style={styles.bellBtn}
-              onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
-            >
-              <Ionicons
-                name="notifications"
-                size={21}
-                color={colors.primary}
-              />
-              <View style={styles.bellDot} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.bellBtn}
-              onPress={confirmLogout}
-              accessibilityLabel="Logout"
-            >
-              <Ionicons
-                name="log-out-outline"
-                size={21}
-                color={colors.danger}
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Hero Section Card: Visi & Misi Fakultas with Transparent Campus Background */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroCardDecoCircle} />
-          <Image
-            source={campusHeroImg}
-            style={styles.heroCampusBg}
-            resizeMode="contain"
-          />
-
-          <View style={styles.heroRightContent}>
-            <View style={styles.visiBadge}>
-              <Ionicons name="sparkles" size={13} color={colors.secondary} />
-              <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
+        {/* Mobile / APK Top Greeting Header */}
+        {!isWebDesktop ? (
+          <View style={styles.topHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroHeading}>Sistem Informasi</Text>
+              <Text style={styles.heroHeading}>
+                Kinerja <Text style={styles.heroHeadingAccent}>Dekan</Text>
+              </Text>
             </View>
-
-            <Text style={styles.visiText}>{visiMisi.visi}</Text>
-            <Text style={styles.misiText}>{visiMisi.misiSingkat}</Text>
-
-            <View style={styles.heroCardFooter}>
-              <Text style={styles.periodeText}>{visiMisi.periodeRenstra}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity
-                style={styles.ctaPill}
-                onPress={() => setVisiModalVisible(true)}
-                activeOpacity={0.85}
+                style={styles.bellBtn}
+                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
               >
-                <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
+                <Ionicons
+                  name="notifications"
+                  size={21}
+                  color={colors.primary}
+                />
+                <View style={styles.bellDot} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.bellBtn}
+                onPress={confirmLogout}
+                accessibilityLabel="Logout"
+              >
+                <Ionicons
+                  name="log-out-outline"
+                  size={21}
+                  color={colors.danger}
+                />
               </TouchableOpacity>
             </View>
           </View>
+        ) : null}
+
+        {/* Hero Row: Desktop has 2 columns (Visi Misi + Quick Stats); Mobile/APK keeps single Hero Card */}
+        <View style={isWebDesktop ? styles.desktopHeroRow : undefined}>
+          <View
+            style={[
+              styles.heroCard,
+              isWebDesktop && { flex: 1.7, minHeight: 245 },
+            ]}
+          >
+            <View style={styles.heroCardDecoCircle} />
+            <Image
+              source={campusHeroImg}
+              style={styles.heroCampusBg}
+              resizeMode="contain"
+            />
+
+            <View style={styles.heroRightContent}>
+              <View style={styles.visiBadge}>
+                <Ionicons name="sparkles" size={13} color={colors.secondary} />
+                <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
+              </View>
+
+              <Text style={styles.visiText}>{visiMisi.visi}</Text>
+              <Text style={styles.misiText}>{visiMisi.misiSingkat}</Text>
+
+              <View style={styles.heroCardFooter}>
+                <Text style={styles.periodeText}>{visiMisi.periodeRenstra}</Text>
+                <TouchableOpacity
+                  style={styles.ctaPill}
+                  onPress={() => setVisiModalVisible(true)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          {isWebDesktop ? (
+            <View style={styles.desktopSummaryPanel}>
+              <Text style={styles.desktopSummaryTitle}>Ringkasan Dekanat</Text>
+              <View style={styles.desktopStatGrid}>
+                <View style={styles.desktopStatBox}>
+                  <Text style={styles.desktopStatNum}>3</Text>
+                  <Text style={styles.desktopStatLabel}>Total Rapat</Text>
+                </View>
+                <View style={styles.desktopStatBox}>
+                  <Text style={[styles.desktopStatNum, { color: colors.secondary }]}>
+                    1
+                  </Text>
+                  <Text style={styles.desktopStatLabel}>Terjadwal</Text>
+                </View>
+                <View style={styles.desktopStatBox}>
+                  <Text style={[styles.desktopStatNum, { color: colors.success }]}>
+                    83%
+                  </Text>
+                  <Text style={styles.desktopStatLabel}>Kehadiran</Text>
+                </View>
+                <View style={styles.desktopStatBox}>
+                  <Text style={styles.desktopStatNum}>{modules.length}</Text>
+                  <Text style={styles.desktopStatLabel}>Modul Aktif</Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                style={styles.desktopQuickBtn}
+                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+              >
+                <Ionicons name="add-circle-outline" size={16} color="#fff" />
+                <Text style={styles.desktopQuickBtnText}>
+                  Kelola Undangan Rapat
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </View>
 
         {/* Section Title */}
@@ -129,109 +177,179 @@ export function DashboardScreen({
           </TouchableOpacity>
         </View>
 
-        {/* 2-Column Staggered Bento Grid */}
-        <View style={styles.bentoGrid}>
-          {/* Left Column */}
-          <View style={styles.bentoCol}>
-            {/* Card 1: Undangan Rapat (White) */}
-            <TouchableOpacity
-              style={[styles.bentoCard, styles.cardWhite]}
-              onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
-              activeOpacity={0.8}
-            >
-              <View style={styles.cardIconLight}>
-                <Ionicons
-                  name="mail-outline"
-                  size={20}
-                  color={colors.primary}
-                />
-              </View>
-              <Text style={styles.bentoTitle}>Undangan Rapat</Text>
-              <Text style={styles.bentoMeta}>3 Undangan • 1 Terjadwal</Text>
-              <View style={styles.tagChip}>
-                <Text style={styles.tagChipText}>Softfile & Drive</Text>
-              </View>
-            </TouchableOpacity>
+        {isWebDesktop ? (
+          <>
+            <View style={styles.desktopBentoRow}>
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardWhite, styles.desktopBentoItem]}
+                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconLight}>
+                  <Ionicons name="mail-outline" size={20} color={colors.primary} />
+                </View>
+                <Text style={styles.bentoTitle}>Undangan Rapat</Text>
+                <Text style={styles.bentoMeta}>CRUD Surat • Softfile & Drive</Text>
+              </TouchableOpacity>
 
-            {/* Card 2: Foto Rapat (Tall Soft Peach) */}
-            <TouchableOpacity
-              style={[styles.bentoCard, styles.cardPeach, styles.cardTall]}
-              onPress={() => onOpenModule('manajemen-rapat', 'foto')}
-              activeOpacity={0.8}
-            >
-              <View>
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardPeach, styles.desktopBentoItem]}
+                onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconPeach}>
+                  <Ionicons name="people-outline" size={20} color={colors.primary} />
+                </View>
+                <Text style={styles.bentoTitle}>Daftar Hadir</Text>
+                <Text style={styles.bentoMeta}>83% Kehadiran Peserta</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardPeach, styles.desktopBentoItem]}
+                onPress={() => onOpenModule('manajemen-rapat', 'foto')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconPeach}>
+                  <Ionicons name="camera" size={20} color={colors.secondary} />
+                </View>
                 <Text style={styles.bentoTitle}>Foto Rapat</Text>
-                <Text style={styles.bentoMeta}>2 Dokumentasi</Text>
-              </View>
+                <Text style={styles.bentoMeta}>2 Dokumentasi Kegiatan</Text>
+              </TouchableOpacity>
 
-              <View style={styles.illustrationBox}>
-                <View style={styles.illustrationCircle}>
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardWhite, styles.desktopBentoItem]}
+                onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconLight}>
                   <Ionicons
-                    name="camera"
-                    size={32}
-                    color={colors.secondary}
+                    name="document-text-outline"
+                    size={20}
+                    color={colors.primary}
                   />
                 </View>
-                <Text style={styles.illustrationCaption}>
-                  Galeri kegiatan dekanat
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
+                <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
+                <Text style={styles.bentoMeta}>1/2 Tindak Lanjut Selesai</Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* Right Column */}
-          <View style={styles.bentoCol}>
-            {/* Card 3: Daftar Hadir (Soft Peach) */}
             <TouchableOpacity
-              style={[styles.bentoCard, styles.cardPeach]}
-              onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
-              activeOpacity={0.8}
-            >
-              <View style={styles.cardIconPeach}>
-                <Ionicons
-                  name="people-outline"
-                  size={20}
-                  color={colors.primary}
-                />
-              </View>
-              <Text style={styles.bentoTitle}>Daftar Hadir</Text>
-              <Text style={styles.bentoMeta}>83% Kehadiran</Text>
-            </TouchableOpacity>
-
-            {/* Card 4: Notulensi Rapat (White) */}
-            <TouchableOpacity
-              style={[styles.bentoCard, styles.cardWhite]}
-              onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
-              activeOpacity={0.8}
-            >
-              <View style={styles.cardIconLight}>
-                <Ionicons
-                  name="document-text-outline"
-                  size={20}
-                  color={colors.primary}
-                />
-              </View>
-              <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
-              <Text style={styles.bentoMeta}>1/2 Tindak Lanjut</Text>
-            </TouchableOpacity>
-
-            {/* Card 5: Click to View More Modules (Deep Teal) */}
-            <TouchableOpacity
-              style={[styles.bentoCard, styles.cardDark]}
+              style={[styles.bentoCard, styles.cardDark, styles.desktopModuleBanner]}
               onPress={onOpenModulesCatalog}
               activeOpacity={0.85}
             >
-              <Text style={styles.bentoTitleDark}>Modul Lainnya</Text>
-              <Text style={styles.bentoMetaDark}>
-                {modules.length} aktif • +3 segera
-              </Text>
+              <View>
+                <Text style={styles.bentoTitleDark}>
+                  Modul Dekanat Lainnya (Renstra, Renop, Program Kerja)
+                </Text>
+                <Text style={styles.bentoMetaDark}>
+                  {modules.length} modul aktif • +3 modul coming soon
+                </Text>
+              </View>
               <View style={styles.darkArrowRow}>
                 <Text style={styles.darkArrowText}>Lihat Katalog</Text>
                 <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
               </View>
             </TouchableOpacity>
+          </>
+        ) : (
+          /* Mobile & APK 2-Column Staggered Bento Grid (Unchanged) */
+          <View style={styles.bentoGrid}>
+            <View style={styles.bentoCol}>
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardWhite]}
+                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconLight}>
+                  <Ionicons
+                    name="mail-outline"
+                    size={20}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.bentoTitle}>Undangan Rapat</Text>
+                <Text style={styles.bentoMeta}>3 Undangan • 1 Terjadwal</Text>
+                <View style={styles.tagChip}>
+                  <Text style={styles.tagChipText}>Softfile & Drive</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardPeach, styles.cardTall]}
+                onPress={() => onOpenModule('manajemen-rapat', 'foto')}
+                activeOpacity={0.8}
+              >
+                <View>
+                  <Text style={styles.bentoTitle}>Foto Rapat</Text>
+                  <Text style={styles.bentoMeta}>2 Dokumentasi</Text>
+                </View>
+
+                <View style={styles.illustrationBox}>
+                  <View style={styles.illustrationCircle}>
+                    <Ionicons
+                      name="camera"
+                      size={32}
+                      color={colors.secondary}
+                    />
+                  </View>
+                  <Text style={styles.illustrationCaption}>
+                    Galeri kegiatan dekanat
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.bentoCol}>
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardPeach]}
+                onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconPeach}>
+                  <Ionicons
+                    name="people-outline"
+                    size={20}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.bentoTitle}>Daftar Hadir</Text>
+                <Text style={styles.bentoMeta}>83% Kehadiran</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardWhite]}
+                onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cardIconLight}>
+                  <Ionicons
+                    name="document-text-outline"
+                    size={20}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
+                <Text style={styles.bentoMeta}>1/2 Tindak Lanjut</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.bentoCard, styles.cardDark]}
+                onPress={onOpenModulesCatalog}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.bentoTitleDark}>Modul Lainnya</Text>
+                <Text style={styles.bentoMetaDark}>
+                  {modules.length} aktif • +3 segera
+                </Text>
+                <View style={styles.darkArrowRow}>
+                  <Text style={styles.darkArrowText}>Lihat Katalog</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+                </View>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        )}
       </ScrollView>
 
       {/* Modal Detail Visi & Misi Fakultas */}
@@ -543,6 +661,79 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: colors.secondary,
+  },
+  desktopHeroRow: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    alignItems: 'stretch',
+  },
+  desktopSummaryPanel: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  desktopSummaryTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  desktopStatGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  desktopStatBox: {
+    width: '48%',
+    backgroundColor: colors.background,
+    borderRadius: radius.sm,
+    padding: spacing.md,
+    gap: 2,
+  },
+  desktopStatNum: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  desktopStatLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  desktopQuickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.secondary,
+    paddingVertical: 11,
+    borderRadius: radius.sm,
+  },
+  desktopQuickBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  desktopBentoRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  desktopBentoItem: {
+    flex: 1,
+  },
+  desktopModuleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   modalBackdrop: {
     flex: 1,
