@@ -63,7 +63,7 @@ function getInitials(name: string): string {
 }
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
-  const { user, isDemoMode, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
@@ -402,9 +402,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
           onPress={() => {
             Alert.alert(
               'Keluar Akun',
-              isDemoMode
-                ? 'Keluar dari Mode Preview dan kembali ke halaman Login?'
-                : `Keluar dari akun ${user?.email ?? 'Anda'}?`,
+              `Keluar dari akun ${user?.email ?? 'Anda'}?`,
               [
                 { text: 'Batal', style: 'cancel' },
                 { text: 'Keluar', style: 'destructive', onPress: () => logout() },

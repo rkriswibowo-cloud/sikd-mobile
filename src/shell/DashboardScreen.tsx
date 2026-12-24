@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -8,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../core/authStore';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
 import { useVisiMisi } from '../core/visiMisiStore';
@@ -23,8 +25,20 @@ export function DashboardScreen({
   onOpenModule,
   onOpenModulesCatalog,
 }: DashboardScreenProps) {
+  const { user, logout } = useAuth();
   const { visiMisi } = useVisiMisi();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
+
+  const confirmLogout = () => {
+    Alert.alert(
+      'Keluar Akun',
+      `Keluar dari akun ${user?.email ?? 'Anda'}?`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Keluar', style: 'destructive', onPress: () => logout() },
+      ]
+    );
+  };
 
   return (
     <View style={styles.root}>
@@ -40,17 +54,30 @@ export function DashboardScreen({
               Kinerja <Text style={styles.heroHeadingAccent}>Dekan</Text>
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.bellBtn}
-            onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
-          >
-            <Ionicons
-              name="notifications"
-              size={22}
-              color={colors.primary}
-            />
-            <View style={styles.bellDot} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity
+              style={styles.bellBtn}
+              onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
+            >
+              <Ionicons
+                name="notifications"
+                size={21}
+                color={colors.primary}
+              />
+              <View style={styles.bellDot} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.bellBtn}
+              onPress={confirmLogout}
+              accessibilityLabel="Logout"
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={21}
+                color={colors.danger}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Hero Section Card: Visi & Misi Fakultas */}

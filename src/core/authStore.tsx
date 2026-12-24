@@ -11,13 +11,11 @@ import { auth, isFirebaseConfigured } from './firebase';
 
 interface AuthContextValue {
   user: User | null;
-  isDemoMode: boolean;
   isAuthLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
-  enterDemoMode: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -46,7 +44,6 @@ function mapFirebaseAuthError(err: unknown): string {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isDemoMode, setIsDemoMode] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(
     isFirebaseConfigured
   );
@@ -58,7 +55,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
-      if (firebaseUser) setIsDemoMode(false);
       setIsAuthLoading(false);
     });
     return () => unsub();
@@ -66,8 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     if (!auth) {
-      setIsDemoMode(true);
-      return;
+      throw new Error('Firebase Auth belum dikonfigurasi.');
     }
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
@@ -78,8 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signup = async (email: string, password: string) => {
     if (!auth) {
-      setIsDemoMode(true);
-      return;
+      throw new Error('Firebase Auth belum dikonfigurasi.');
     }
     try {
       await createUserWithEmailAndPassword(auth, email.trim(), password);
@@ -98,27 +92,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    setIsDemoMode(false);
     if (auth) {
       await signOut(auth);
     }
-  };
-
-  const enterDemoMode = () => {
-    setIsDemoMode(true);
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isDemoMode,
         isAuthLoading,
         login,
         signup,
         resetPassword,
         logout,
-        enterDemoMode,
       }}
     >
       {children}

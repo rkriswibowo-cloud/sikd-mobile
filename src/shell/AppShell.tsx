@@ -48,7 +48,7 @@ const upcomingModules = [
 ];
 
 function AppShellContent() {
-  const { user, isDemoMode, isAuthLoading } = useAuth();
+  const { user, isAuthLoading } = useAuth();
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
@@ -68,7 +68,7 @@ function AppShellContent() {
     );
   }
 
-  if (!user && !isDemoMode) {
+  if (!user) {
     return <LoginScreen />;
   }
 

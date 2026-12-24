@@ -16,7 +16,7 @@ import { useAuth } from '../core/authStore';
 import { colors, radius, spacing } from '../core/theme';
 
 export function LoginScreen() {
-  const { login, signup, resetPassword, enterDemoMode } = useAuth();
+  const { login, signup, resetPassword } = useAuth();
 
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -190,7 +190,7 @@ export function LoginScreen() {
             </View>
           </View>
 
-          {/* Bottom Toggle & Demo Access */}
+          {/* Bottom Toggle */}
           <View style={styles.footerWrap}>
             <TouchableOpacity
               onPress={() => {
@@ -204,14 +204,6 @@ export function LoginScreen() {
                   {mode === 'login' ? 'Daftar' : 'Login'}
                 </Text>
               </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={enterDemoMode}
-              style={styles.demoBtn}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.demoBtnText}>Masuk Mode Preview (Demo)</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
