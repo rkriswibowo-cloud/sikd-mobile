@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type { InvitationAttachment } from '../../modules/manajemen-rapat/types';
@@ -120,6 +121,17 @@ export function AttachmentPreviewModal({
         return;
       }
 
+      if (
+        attachment.uriOrUrl.startsWith('blob:') ||
+        attachment.uriOrUrl.startsWith('content:')
+      ) {
+        showToast(
+          'File lama tidak dapat dibuka di perangkat ini. Silakan edit undangan dan unggah ulang softfile.',
+          'error'
+        );
+        return;
+      }
+
       let targetUri = attachment.uriOrUrl;
 
       if (attachment.uriOrUrl.startsWith('data:')) {
@@ -133,27 +145,60 @@ export function AttachmentPreviewModal({
         if (!cacheDir) {
           throw new Error('Direktori cache tidak tersedia');
         }
-        targetUri = `${cacheDir}${Date.now()}_${safeName}`;
+        const normalizedDir = cacheDir.endsWith('/') ? cacheDir : `${cacheDir}/`;
+        targetUri = `${normalizedDir}${Date.now()}_${safeName}`;
         await FileSystem.writeAsStringAsync(targetUri, base64Data, {
           encoding: FileSystem.EncodingType.Base64,
         });
       }
 
+      const info = await FileSystem.getInfoAsync(targetUri);
+      if (!info.exists) {
+        showToast(
+          'File lokal sudah tidak tersedia di perangkat. Silakan edit undangan dan unggah ulang softfile.',
+          'error'
+        );
+        return;
+      }
+
+      const mime =
+        attachment.mimeType || (meta.isPdf ? 'application/pdf' : undefined);
+
+      try {
+        const localFile = new File(targetUri);
+        const canNativePreview = await localFile.canPreview(
+          mime ? { mimeType: mime } : undefined
+        );
+        if (canNativePreview) {
+          await localFile.preview({
+            mimeType: mime,
+            title: attachment.label,
+          });
+          return;
+        }
+      } catch {
+        // Fallback to Sharing.shareAsync below
+      }
+
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
-        await Sharing.shareAsync(targetUri, {
-          mimeType: attachment.mimeType || undefined,
-          dialogTitle: attachment.label,
-        });
-      } else {
-        await Linking.openURL(targetUri);
+        try {
+          await Sharing.shareAsync(targetUri, {
+            mimeType: mime,
+            dialogTitle: attachment.label,
+          });
+          return;
+        } catch {
+          // Fallback to Linking below
+        }
       }
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Tidak dapat membuka file di perangkat ini.';
-      showToast(msg, 'error');
+
+      await Linking.openURL(targetUri);
+    } catch {
+      showToast(
+        'Tidak dapat membuka file ini. Pastikan ada aplikasi pembaca PDF/dokumen di HP Anda, atau unggah ulang softfile.',
+        'error'
+      );
     } finally {
       setOpening(false);
     }
@@ -185,7 +230,10 @@ export function AttachmentPreviewModal({
       );
     }
 
-    if (Platform.OS === 'web' && meta.isLocalOnly) {
+    if (
+      (Platform.OS === 'web' && meta.isLocalOnly) ||
+      (Platform.OS !== 'web' && attachment.uriOrUrl.startsWith('blob:'))
+    ) {
       return (
         <View style={styles.infoBox}>
           <View style={[styles.iconCircle, { backgroundColor: colors.warningBg }]}>
