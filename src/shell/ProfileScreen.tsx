@@ -138,6 +138,34 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
     setEditVisible(true);
   };
 
+  const compressWebImage = (uri: string): Promise<string> =>
+    new Promise((resolve) => {
+      if (typeof window === 'undefined' || typeof document === 'undefined') {
+        resolve(uri);
+        return;
+      }
+      const img = new window.Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const maxSide = 320;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(uri);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = () => resolve(uri);
+      img.src = uri;
+    });
+
   const handlePickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
@@ -157,14 +185,19 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0];
       const mime = asset.mimeType || 'image/jpeg';
-      const dataUri = asset.base64
+      let dataUri = asset.base64
         ? `data:${mime};base64,${asset.base64}`
         : asset.uri;
+
+      if (Platform.OS === 'web') {
+        dataUri = await compressWebImage(dataUri);
+      }
+
       setDraft((prev) => ({ ...prev, photoUri: dataUri }));
     }
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!draft.nama.trim()) {
       Alert.alert('Validasi', 'Nama Dekan wajib diisi.');
       return;
@@ -172,14 +205,23 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
     const next = { ...draft, nama: draft.nama.trim() };
     setProfile(next);
     setEditVisible(false);
-    showToast('Profil Dekan berhasil diperbarui.', 'success');
 
     if (isFirebaseConfigured && db) {
-      const cleanPayload: Record<string, unknown> = { ...next };
-      if (!next.photoUri) delete cleanPayload.photoUri;
-      setDoc(doc(db, 'sikd_profile', 'dekan'), cleanPayload).catch(() => {
-        // Keep local state if offline
-      });
+      try {
+        const cleanPayload: Record<string, unknown> = { ...next };
+        if (!next.photoUri) delete cleanPayload.photoUri;
+        await setDoc(doc(db, 'sikd_profile', 'dekan'), cleanPayload);
+        showToast('Profil Dekan tersimpan ke Firestore.', 'success');
+      } catch (err) {
+        showToast(
+          err instanceof Error
+            ? `Gagal sinkron Firestore: ${err.message}`
+            : 'Gagal menyimpan ke Firestore.',
+          'error'
+        );
+      }
+    } else {
+      showToast('Profil Dekan berhasil diperbarui.', 'success');
     }
   };
 
