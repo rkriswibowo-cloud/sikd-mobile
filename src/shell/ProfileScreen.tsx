@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -66,7 +67,14 @@ function getInitials(name: string): string {
 }
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
-  const { user, logout } = useAuth();
+  const {
+    user,
+    logout,
+    biometricEnabled,
+    hasSessionPassword,
+    enableBiometric,
+    disableBiometric,
+  } = useAuth();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
@@ -74,6 +82,67 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const [imgError, setImgError] = useState(false);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
   const [editVisible, setEditVisible] = useState(false);
+
+  // Modal konfirmasi password untuk aktivasi Biometrik
+  const [bioModalVisible, setBioModalVisible] = useState(false);
+  const [bioPassword, setBioPassword] = useState('');
+  const [bioBusy, setBioBusy] = useState(false);
+
+  const handleToggleBiometric = async (nextValue: boolean) => {
+    if (Platform.OS === 'web') {
+      showToast(
+        'Pengaturan Biometrik hanya tersedia di aplikasi HP (Android/iOS).',
+        'info'
+      );
+      return;
+    }
+
+    if (!nextValue) {
+      await disableBiometric();
+      showToast('Login Biometrik dinonaktifkan.', 'info');
+      return;
+    }
+
+    if (!hasSessionPassword) {
+      setBioPassword('');
+      setBioModalVisible(true);
+      return;
+    }
+
+    try {
+      setBioBusy(true);
+      await enableBiometric();
+      showToast('Login Biometrik berhasil diaktifkan!', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gagal mengaktifkan biometrik.',
+        'error'
+      );
+    } finally {
+      setBioBusy(false);
+    }
+  };
+
+  const handleConfirmBioPassword = async () => {
+    if (!bioPassword) {
+      showToast('Masukkan password akun Anda terlebih dahulu.', 'error');
+      return;
+    }
+    try {
+      setBioBusy(true);
+      await enableBiometric(bioPassword);
+      setBioPassword('');
+      setBioModalVisible(false);
+      showToast('Login Biometrik berhasil diaktifkan!', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gagal mengaktifkan biometrik.',
+        'error'
+      );
+    } finally {
+      setBioBusy(false);
+    }
+  };
 
   useEffect(() => {
     setImgError(false);
@@ -430,6 +499,32 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
           )}
         </View>
 
+        {/* Pengaturan Login Biometrik Card */}
+        <View style={styles.bioCard}>
+          <View style={styles.bioIconWrap}>
+            <Ionicons
+              name="finger-print-outline"
+              size={22}
+              color={colors.secondary}
+            />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.bioTitle}>Login Biometrik</Text>
+            <Text style={styles.bioSub}>
+              {biometricEnabled
+                ? 'Aktif • Masuk cepat dengan sidik jari / wajah'
+                : 'Aktifkan sidik jari / Face ID untuk masuk cepat'}
+            </Text>
+          </View>
+          <Switch
+            value={biometricEnabled}
+            onValueChange={handleToggleBiometric}
+            disabled={bioBusy}
+            trackColor={{ false: colors.border, true: colors.secondary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
         {/* Primary Action Pill CTA (matching bottom button in reference) */}
         <TouchableOpacity
           style={styles.ctaButton}
@@ -664,6 +759,47 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
                 <Text style={styles.saveBtnText}>Simpan Visi & Misi</Text>
               </TouchableOpacity>
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Konfirmasi Password Aktivasi Biometrik */}
+      <Modal visible={bioModalVisible} animationType="fade" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Aktifkan Login Biometrik</Text>
+              <TouchableOpacity onPress={() => setBioModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.formGap}>
+              <Text style={styles.bodyParagraph}>
+                Masukkan password akun{' '}
+                <Text style={{ fontWeight: '700', color: colors.primary }}>
+                  {user?.email}
+                </Text>{' '}
+                satu kali untuk menautkan dengan Sidik Jari / Face ID perangkat
+                Anda.
+              </Text>
+              <TextInput
+                placeholder="Password Akun"
+                value={bioPassword}
+                onChangeText={setBioPassword}
+                secureTextEntry
+                style={styles.input}
+              />
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleConfirmBioPassword}
+                disabled={bioBusy}
+              >
+                <Text style={styles.saveBtnText}>
+                  {bioBusy ? 'Memverifikasi...' : 'Verifikasi & Aktifkan'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -979,4 +1115,33 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  bioCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  bioIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: colors.secondaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bioTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  bioSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
 });

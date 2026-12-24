@@ -23,6 +23,7 @@ import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
 import { LoginScreen } from './LoginScreen';
 import { ProfileScreen } from './ProfileScreen';
+import { SplashScreen } from './SplashScreen';
 
 registerModules();
 
@@ -57,9 +58,14 @@ function AppShellContent() {
   const { showToast } = useToast();
   const { isWebDesktop } = useResponsive();
 
+  const [splashDone, setSplashDone] = useState(false);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
+
+  if (!splashDone) {
+    return <SplashScreen onFinish={() => setSplashDone(true)} />;
+  }
 
   if (isAuthLoading) {
     return (

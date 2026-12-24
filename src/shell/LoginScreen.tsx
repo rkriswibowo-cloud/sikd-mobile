@@ -17,13 +17,15 @@ import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
 
 export function LoginScreen() {
-  const { login, resetPassword } = useAuth();
+  const { login, loginWithBiometric, biometricEnabled, resetPassword } =
+    useAuth();
   const { showToast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [bioSubmitting, setBioSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async () => {
@@ -43,6 +45,28 @@ export function LoginScreen() {
       showToast(msg, 'error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    setErrorMsg(null);
+    if (Platform.OS === 'web') {
+      showToast(
+        'Login biometrik tersedia di aplikasi HP (Android/iOS).',
+        'info'
+      );
+      return;
+    }
+    setBioSubmitting(true);
+    try {
+      await loginWithBiometric();
+      showToast('Login biometrik berhasil! Selamat datang.', 'success');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Login biometrik gagal.';
+      showToast(msg, 'info');
+    } finally {
+      setBioSubmitting(false);
     }
   };
 
@@ -157,13 +181,14 @@ export function LoginScreen() {
               <Text style={styles.forgotText}>Lupa Password?</Text>
             </TouchableOpacity>
 
-            {/* Bottom-left Royal King Orange Arrow CTA */}
+            {/* Bottom-left Royal King Orange Arrow CTA + Biometric Icon Button */}
             <View style={styles.cardBottomRow}>
               <TouchableOpacity
                 style={styles.arrowBtn}
                 onPress={handleSubmit}
-                disabled={submitting}
+                disabled={submitting || bioSubmitting}
                 activeOpacity={0.85}
+                accessibilityLabel="Masuk Sekarang"
               >
                 {submitting ? (
                   <ActivityIndicator color="#FFFFFF" />
@@ -172,7 +197,38 @@ export function LoginScreen() {
                 )}
               </TouchableOpacity>
 
-              <Text style={styles.submitHint}>Masuk Sekarang</Text>
+              <TouchableOpacity
+                style={[
+                  styles.bioBtn,
+                  biometricEnabled && styles.bioBtnActive,
+                ]}
+                onPress={handleBiometricLogin}
+                disabled={submitting || bioSubmitting}
+                activeOpacity={0.8}
+                accessibilityLabel="Login Biometrik"
+              >
+                {bioSubmitting ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Ionicons
+                    name="finger-print-outline"
+                    size={26}
+                    color={
+                      biometricEnabled ? colors.secondary : colors.primary
+                    }
+                  />
+                )}
+                {biometricEnabled ? <View style={styles.bioActiveDot} /> : null}
+              </TouchableOpacity>
+
+              <View style={{ flex: 1 }}>
+                <Text style={styles.submitHint}>Masuk Sekarang</Text>
+                <Text style={styles.bioHintText}>
+                  {biometricEnabled
+                    ? 'Atau ketuk sidik jari'
+                    : 'Biometrik tersedia'}
+                </Text>
+              </View>
             </View>
           </View>
         </ScrollView>
@@ -330,9 +386,37 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 5,
   },
+  bioBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bioBtnActive: {
+    backgroundColor: colors.secondaryLight,
+    borderColor: colors.secondary,
+  },
+  bioActiveDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
   submitHint: {
     fontSize: 14,
     fontWeight: '700',
     color: colors.primary,
+  },
+  bioHintText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 1,
   },
 });
