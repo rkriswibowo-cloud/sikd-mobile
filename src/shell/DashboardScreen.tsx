@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,8 @@ import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
 import { useVisiMisi } from '../core/visiMisiStore';
+
+const campusHeroImg = require('../../assets/campus-hero.png');
 
 interface DashboardScreenProps {
   modules: AppModule[];
@@ -84,6 +87,26 @@ export function DashboardScreen({
                 color={colors.danger}
               />
             </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Campus Illustration Front Banner */}
+        <View style={styles.campusBannerCard}>
+          <Image
+            source={campusHeroImg}
+            style={styles.campusBannerImage}
+            resizeMode="contain"
+          />
+          <View style={styles.campusBannerFooter}>
+            <View style={styles.campusTagRow}>
+              <View style={styles.campusDot} />
+              <Text style={styles.campusBannerTitle}>
+                Universitas Anwar Medika
+              </Text>
+            </View>
+            <View style={styles.campusBadge}>
+              <Text style={styles.campusBadgeText}>Dekanat Portal</Text>
+            </View>
           </View>
         </View>
 
@@ -303,6 +326,60 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.secondary,
+  },
+  campusBannerCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+    gap: spacing.xs,
+  },
+  campusBannerImage: {
+    width: '100%',
+    height: 150,
+  },
+  campusBannerFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  campusTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  campusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.secondary,
+  },
+  campusBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  campusBadge: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  campusBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
   },
   heroCard: {
     backgroundColor: colors.primary,
