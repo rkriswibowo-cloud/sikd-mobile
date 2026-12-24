@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../../core/components/AppHeader';
 import type { ModuleScreenProps, ModuleSubMenu } from '../../core/moduleTypes';
 import { colors, radius, spacing } from '../../core/theme';
-import { ManajemenRapatProvider } from './store';
+import { ManajemenRapatProvider, useManajemenRapat } from './store';
 import { UndanganRapatTab } from './screens/UndanganRapatTab';
 import { DaftarHadirTab } from './screens/DaftarHadirTab';
 import { FotoRapatTab } from './screens/FotoRapatTab';
@@ -17,15 +24,25 @@ export const manajemenRapatSubMenus: ModuleSubMenu[] = [
   { id: 'notulensi', label: 'Notulensi', icon: 'document-text-outline' },
 ];
 
-export function ManajemenRapatScreen({
+function ManajemenRapatContent({
   initialSubMenuId,
   onNavigateBack,
 }: ModuleScreenProps) {
+  const { isLoading, syncError } = useManajemenRapat();
   const [activeTab, setActiveTab] = useState(
     initialSubMenuId ?? manajemenRapatSubMenus[0].id
   );
 
   const renderTabContent = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Memuat data dari Firestore...</Text>
+        </View>
+      );
+    }
+
     switch (activeTab) {
       case 'undangan':
         return <UndanganRapatTab />;
@@ -41,52 +58,91 @@ export function ManajemenRapatScreen({
   };
 
   return (
-    <ManajemenRapatProvider>
-      <View style={styles.container}>
-        <AppHeader
-          title="Manajemen Rapat"
-          subtitle="Undangan, Daftar Hadir, Foto & Notulensi"
-          onBack={onNavigateBack}
-        />
+    <View style={styles.container}>
+      <AppHeader
+        title="Manajemen Rapat"
+        subtitle="Undangan, Daftar Hadir, Foto & Notulensi"
+        onBack={onNavigateBack}
+      />
 
-        <View style={styles.tabBarWrapper}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabBar}
-          >
-            {manajemenRapatSubMenus.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <TouchableOpacity
-                  key={tab.id}
-                  onPress={() => setActiveTab(tab.id)}
-                  style={[styles.tabItem, active && styles.tabItemActive]}
-                >
-                  <Ionicons
-                    name={tab.icon}
-                    size={16}
-                    color={active ? '#fff' : colors.textSecondary}
-                  />
-                  <Text
-                    style={[styles.tabLabel, active && styles.tabLabelActive]}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+      {syncError ? (
+        <View style={styles.errorBanner}>
+          <Ionicons name="warning-outline" size={16} color={colors.danger} />
+          <Text style={styles.errorText} numberOfLines={2}>
+            Firestore Error: {syncError}
+          </Text>
         </View>
+      ) : null}
 
-        <View style={styles.body}>{renderTabContent()}</View>
+      <View style={styles.tabBarWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabBar}
+        >
+          {manajemenRapatSubMenus.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                onPress={() => setActiveTab(tab.id)}
+                style={[styles.tabItem, active && styles.tabItemActive]}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={16}
+                  color={active ? '#fff' : colors.textSecondary}
+                />
+                <Text
+                  style={[styles.tabLabel, active && styles.tabLabelActive]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
+
+      <View style={styles.body}>{renderTabContent()}</View>
+    </View>
+  );
+}
+
+export function ManajemenRapatScreen(props: ModuleScreenProps) {
+  return (
+    <ManajemenRapatProvider>
+      <ManajemenRapatContent {...props} />
     </ManajemenRapatProvider>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.dangerBg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.danger,
+  },
+  loadingWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
   tabBarWrapper: {
     backgroundColor: colors.surface,
     borderBottomWidth: 1,

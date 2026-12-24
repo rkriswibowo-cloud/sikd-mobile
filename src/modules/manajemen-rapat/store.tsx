@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   setDoc,
   updateDoc,
@@ -23,6 +24,7 @@ const COLLECTIONS = {
   attendance: 'manajemen_rapat_attendance',
   photos: 'manajemen_rapat_photos',
   minutes: 'manajemen_rapat_minutes',
+  meta: 'manajemen_rapat_meta',
 } as const;
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
@@ -41,6 +43,7 @@ interface ManajemenRapatContextValue {
   photos: MeetingPhoto[];
   minutes: MeetingMinutes[];
   isFirestoreActive: boolean;
+  isLoading: boolean;
   syncError: string | null;
   addInvitation: (input: Omit<MeetingInvitation, 'id'>) => void;
   updateInvitation: (
@@ -226,18 +229,75 @@ export function ManajemenRapatProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [invitations, setInvitations] =
-    useState<MeetingInvitation[]>(initialInvitations);
-  const [attendance, setAttendance] =
-    useState<AttendanceRecord[]>(initialAttendance);
-  const [photos, setPhotos] = useState<MeetingPhoto[]>(initialPhotos);
-  const [minutes, setMinutes] = useState<MeetingMinutes[]>(initialMinutes);
+  const [invitations, setInvitations] = useState<MeetingInvitation[]>(
+    isFirebaseConfigured ? [] : initialInvitations
+  );
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>(
+    isFirebaseConfigured ? [] : initialAttendance
+  );
+  const [photos, setPhotos] = useState<MeetingPhoto[]>(
+    isFirebaseConfigured ? [] : initialPhotos
+  );
+  const [minutes, setMinutes] = useState<MeetingMinutes[]>(
+    isFirebaseConfigured ? [] : initialMinutes
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(isFirebaseConfigured);
   const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
 
     const firestore = db;
+    let cancelled = false;
+
+    const ensureInitialSeedOnce = async () => {
+      try {
+        const seedRef = doc(firestore, COLLECTIONS.meta, 'seed_v1');
+        const seedSnap = await getDoc(seedRef);
+        if (!seedSnap.exists()) {
+          await Promise.all([
+            ...initialInvitations.map((item) => {
+              const { id, ...data } = item;
+              return setDoc(
+                doc(firestore, COLLECTIONS.invitations, id),
+                stripUndefined(data as Record<string, unknown>)
+              );
+            }),
+            ...initialAttendance.map((item) => {
+              const { id, ...data } = item;
+              return setDoc(
+                doc(firestore, COLLECTIONS.attendance, id),
+                stripUndefined(data as Record<string, unknown>)
+              );
+            }),
+            ...initialPhotos.map((item) => {
+              const { id, ...data } = item;
+              return setDoc(
+                doc(firestore, COLLECTIONS.photos, id),
+                stripUndefined(data as Record<string, unknown>)
+              );
+            }),
+            ...initialMinutes.map((item) => {
+              const { id, ...data } = item;
+              return setDoc(
+                doc(firestore, COLLECTIONS.minutes, id),
+                stripUndefined(data as Record<string, unknown>)
+              );
+            }),
+            setDoc(seedRef, { seeded: true, seededAt: new Date().toISOString() }),
+          ]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSyncError(
+            err instanceof Error ? err.message : 'Gagal sinkronisasi awal'
+          );
+        }
+      }
+    };
+
+    ensureInitialSeedOnce();
+
     const unsubInv = onSnapshot(
       collection(firestore, COLLECTIONS.invitations),
       (snap) => {
@@ -245,10 +305,14 @@ export function ManajemenRapatProvider({
           ...(d.data() as Omit<MeetingInvitation, 'id'>),
           id: d.id,
         }));
-        if (rows.length > 0) setInvitations(rows);
+        setInvitations(rows);
+        setIsLoading(false);
         setSyncError(null);
       },
-      (err) => setSyncError(err.message)
+      (err) => {
+        setSyncError(err.message);
+        setIsLoading(false);
+      }
     );
 
     const unsubAtt = onSnapshot(
@@ -258,7 +322,7 @@ export function ManajemenRapatProvider({
           ...(d.data() as Omit<AttendanceRecord, 'id'>),
           id: d.id,
         }));
-        if (rows.length > 0) setAttendance(rows);
+        setAttendance(rows);
       },
       (err) => setSyncError(err.message)
     );
@@ -270,7 +334,7 @@ export function ManajemenRapatProvider({
           ...(d.data() as Omit<MeetingPhoto, 'id'>),
           id: d.id,
         }));
-        if (rows.length > 0) setPhotos(rows);
+        setPhotos(rows);
       },
       (err) => setSyncError(err.message)
     );
@@ -282,12 +346,13 @@ export function ManajemenRapatProvider({
           ...(d.data() as Omit<MeetingMinutes, 'id'>),
           id: d.id,
         }));
-        if (rows.length > 0) setMinutes(rows);
+        setMinutes(rows);
       },
       (err) => setSyncError(err.message)
     );
 
     return () => {
+      cancelled = true;
       unsubInv();
       unsubAtt();
       unsubPhotos();
@@ -507,6 +572,7 @@ export function ManajemenRapatProvider({
         photos,
         minutes,
         isFirestoreActive: isFirebaseConfigured,
+        isLoading,
         syncError,
         addInvitation,
         updateInvitation,
