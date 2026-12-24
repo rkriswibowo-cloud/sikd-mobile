@@ -18,7 +18,7 @@ import type { ModuleScreenProps } from '../../core/moduleTypes';
 import { colors, radius, spacing } from '../../core/theme';
 import { useToast } from '../../core/toastStore';
 import { useResponsive } from '../../core/useResponsive';
-import { ProgramKerjaProvider, useProgramKerja } from './store';
+import { useProgramKerja } from './store';
 import {
   BULAN_OPTIONS,
   STATUS_OPTIONS,
@@ -629,11 +629,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
 }
 
 export function ProgramKerjaScreen(props: ModuleScreenProps) {
-  return (
-    <ProgramKerjaProvider>
-      <ProgramKerjaContent {...props} />
-    </ProgramKerjaProvider>
-  );
+  return <ProgramKerjaContent {...props} />;
 }
 
 const styles = StyleSheet.create({

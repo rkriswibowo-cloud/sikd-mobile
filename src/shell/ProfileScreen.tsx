@@ -24,6 +24,7 @@ import { useToast } from '../core/toastStore';
 import { useAppUpdate } from '../core/updateStore';
 import { useVisiMisi } from '../core/visiMisiStore';
 import { useManajemenRapat } from '../modules/manajemen-rapat/store';
+import { useProgramKerja } from '../modules/program-kerja/store';
 
 interface ProfileScreenProps {
   activeModulesCount: number;
@@ -82,13 +83,12 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const { showToast } = useToast();
   const { isChecking, checkForUpdates } = useAppUpdate();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
-  const { invitations, attendance } = useManajemenRapat();
+  const { invitations } = useManajemenRapat();
+  const { items: programKerjaItems } = useProgramKerja();
   const totalRapat = invitations.length;
-  const totalHadir = attendance.filter((r) => r.status === 'Hadir').length;
-  const kehadiranPct =
-    attendance.length > 0
-      ? Math.round((totalHadir / attendance.length) * 100)
-      : 0;
+  const prokerSelesai = programKerjaItems.filter(
+    (item) => item.status === 'Selesai'
+  ).length;
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [imgError, setImgError] = useState(false);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
@@ -386,11 +386,11 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
           </View>
 
           <View style={styles.metricCard}>
-            <View style={[styles.metricIcon, { backgroundColor: colors.accentGoldBg }]}>
-              <Ionicons name="star" size={16} color={colors.accentGold} />
+            <View style={[styles.metricIcon, { backgroundColor: colors.successBg }]}>
+              <Ionicons name="checkmark-done-circle" size={16} color={colors.success} />
             </View>
-            <Text style={styles.metricVal}>{kehadiranPct}%</Text>
-            <Text style={styles.metricLabel}>Kehadiran</Text>
+            <Text style={styles.metricVal}>{prokerSelesai} Selesai</Text>
+            <Text style={styles.metricLabel}>Program Kerja</Text>
           </View>
         </View>
 
