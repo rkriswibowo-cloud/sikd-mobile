@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
 import type { InvitationAttachment } from '../../modules/manajemen-rapat/types';
 import { colors, radius, spacing } from '../theme';
@@ -46,6 +47,50 @@ function sanitizeFileName(name: string, ext: string): string {
     return cleaned;
   }
   return `${cleaned || 'lampiran'}.${ext}`;
+}
+
+function buildPdfHtml(base64Data: string): string {
+  const safeB64 = base64Data.replace(/[\r\n\s]/g, '');
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=4.0, user-scalable=yes" />
+  <style>
+    body { margin: 0; padding: 12px; background: #F4F6FA; font-family: sans-serif; }
+    #status { text-align: center; color: #0D2149; font-size: 13px; padding: 16px 0; }
+    canvas { display: block; width: 100%; height: auto; margin: 0 auto 12px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div id="status">Memuat dokumen PDF...</div>
+  <div id="pages"></div>
+  <script>
+    (async function() {
+      try {
+        var raw = atob("${safeB64}");
+        var bytes = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        var pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+        document.getElementById("status").style.display = "none";
+        var container = document.getElementById("pages");
+        for (var p = 1; p <= pdf.numPages; p++) {
+          var page = await pdf.getPage(p);
+          var viewport = page.getViewport({ scale: 1.8 });
+          var canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          container.appendChild(canvas);
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport }).promise;
+        }
+      } catch (e) {
+        document.getElementById("status").innerText = "Gagal merender PDF di preview. Gunakan tombol Buka di Aplikasi Lain.";
+      }
+    })();
+  </script>
+</body>
+</html>`;
 }
 
 export function AttachmentPreviewModal({
@@ -164,6 +209,20 @@ export function AttachmentPreviewModal({
       const mime =
         attachment.mimeType || (meta.isPdf ? 'application/pdf' : undefined);
 
+      if (Platform.OS === 'android') {
+        try {
+          const contentUri = await FileSystem.getContentUriAsync(targetUri);
+          await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+            data: contentUri,
+            flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+            type: mime || '*/*',
+          });
+          return;
+        } catch {
+          // Fallback to File.preview / Sharing below
+        }
+      }
+
       try {
         const localFile = new File(targetUri);
         const canNativePreview = await localFile.canPreview(
@@ -196,7 +255,7 @@ export function AttachmentPreviewModal({
       await Linking.openURL(targetUri);
     } catch {
       showToast(
-        'Tidak dapat membuka file ini. Pastikan ada aplikasi pembaca PDF/dokumen di HP Anda, atau unggah ulang softfile.',
+        'Tidak dapat membuka file ini di aplikasi eksternal. Pastikan file sudah diunggah ulang.',
         'error'
       );
     } finally {
@@ -310,6 +369,45 @@ export function AttachmentPreviewModal({
       );
     }
 
+    if (Platform.OS !== 'web' && meta.isPdf && meta.isDataUri) {
+      const commaIndex = attachment.uriOrUrl.indexOf(',');
+      const base64Data =
+        commaIndex !== -1 ? attachment.uriOrUrl.slice(commaIndex + 1) : '';
+      const { WebView } = require('react-native-webview') as {
+        WebView: React.ComponentType<any>;
+      };
+      return (
+        <View style={styles.pdfWebWrap}>
+          <View style={styles.iframeBox}>
+            <WebView
+              originWhitelist={['*']}
+              source={{ html: buildPdfHtml(base64Data) }}
+              style={{ flex: 1, backgroundColor: '#F4F6FA' }}
+              javaScriptEnabled
+              domStorageEnabled
+              scalesPageToFit
+            />
+          </View>
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={handleOpenMobileFile}
+              disabled={opening}
+            >
+              {opening ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="open-outline" size={18} color="#fff" />
+              )}
+              <Text style={styles.primaryBtnText}>
+                {opening ? 'Membuka...' : 'Buka di Aplikasi Lain'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.infoBox}>
         <View style={styles.iconCircle}>
@@ -366,7 +464,7 @@ export function AttachmentPreviewModal({
         <View
           style={[
             styles.card,
-            Platform.OS === 'web' && meta.isPdf && !meta.isLocalOnly
+            meta.isPdf && !meta.isLocalOnly && (Platform.OS === 'web' || meta.isDataUri)
               ? styles.cardLargeWeb
               : null,
           ]}
