@@ -13,12 +13,19 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Card } from '../../../core/components/Card';
+import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
+import { useToast } from '../../../core/toastStore';
+import { useResponsive } from '../../../core/useResponsive';
 import { useManajemenRapat } from '../store';
 import type { MeetingPhoto } from '../types';
 
 export function FotoRapatTab() {
-  const { invitations, photos, addPhoto } = useManajemenRapat();
+  const { confirm } = useConfirm();
+  const { showToast } = useToast();
+  const { isWebDesktop } = useResponsive();
+  const { invitations, photos, addPhoto, deletePhoto } = useManajemenRapat();
+
   const [selectedMeetingId, setSelectedMeetingId] = useState(
     invitations[0]?.id ?? ''
   );
@@ -39,7 +46,7 @@ export function FotoRapatTab() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.8,
+      quality: 0.7,
     });
 
     if (!result.canceled && result.assets[0]) {
@@ -49,6 +56,7 @@ export function FotoRapatTab() {
         caption.trim() || 'Dokumentasi rapat dekanat'
       );
       setCaption('');
+      showToast('Foto rapat berhasil ditambahkan.', 'success');
     }
   };
 
@@ -59,6 +67,25 @@ export function FotoRapatTab() {
       caption.trim() || 'Dokumentasi sesi diskusi rapat'
     );
     setCaption('');
+    showToast('Foto simulasi berhasil ditambahkan.', 'success');
+  };
+
+  const confirmDeletePhoto = (photo: MeetingPhoto) => {
+    confirm({
+      title: 'Hapus Foto Rapat?',
+      message: `Dokumentasi "${photo.caption}" akan dihapus permanen dari database.`,
+      confirmLabel: 'Ya, Hapus',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'trash-outline',
+      onConfirm: () => {
+        deletePhoto(photo.id);
+        if (previewPhoto?.id === photo.id) {
+          setPreviewPhoto(null);
+        }
+        showToast('Foto rapat berhasil dihapus.', 'info');
+      },
+    });
   };
 
   return (
@@ -124,26 +151,55 @@ export function FotoRapatTab() {
             </Text>
           </Card>
         ) : (
-          filteredPhotos.map((photo) => (
-            <Card key={photo.id} style={styles.photoCard}>
-              <TouchableOpacity
-                activeOpacity={0.9}
-                onPress={() => setPreviewPhoto(photo)}
+          <View
+            style={
+              isWebDesktop
+                ? { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }
+                : { gap: spacing.md }
+            }
+          >
+            {filteredPhotos.map((photo) => (
+              <Card
+                key={photo.id}
+                style={
+                  isWebDesktop
+                    ? { ...styles.photoCard, width: '48.8%' }
+                    : styles.photoCard
+                }
               >
-                <Image source={{ uri: photo.uri }} style={styles.photoImage} />
-                <View style={styles.photoBadge}>
-                  <Ionicons name="expand-outline" size={13} color="#fff" />
-                  <Text style={styles.photoBadgeText}>Ketuk perbesar</Text>
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() => setPreviewPhoto(photo)}
+                >
+                  <Image source={{ uri: photo.uri }} style={styles.photoImage} />
+                  <View style={styles.photoBadge}>
+                    <Ionicons name="expand-outline" size={13} color="#fff" />
+                    <Text style={styles.photoBadgeText}>Ketuk perbesar</Text>
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.photoMetaRow}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.photoCaption}>{photo.caption}</Text>
+                    <Text style={styles.photoSub}>
+                      Oleh {photo.uploadedBy} • {photo.uploadedAt}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.deleteBtn}
+                    onPress={() => confirmDeletePhoto(photo)}
+                    accessibilityLabel="Hapus Foto"
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={16}
+                      color={colors.danger}
+                    />
+                    <Text style={styles.deleteBtnText}>Hapus</Text>
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
-              <View style={styles.photoMeta}>
-                <Text style={styles.photoCaption}>{photo.caption}</Text>
-                <Text style={styles.photoSub}>
-                  Oleh {photo.uploadedBy} • {photo.uploadedAt}
-                </Text>
-              </View>
-            </Card>
-          ))
+              </Card>
+            ))}
+          </View>
         )}
       </ScrollView>
 
@@ -166,6 +222,13 @@ export function FotoRapatTab() {
               <Text style={styles.previewSub}>
                 {previewPhoto.uploadedBy} • {previewPhoto.uploadedAt}
               </Text>
+              <TouchableOpacity
+                style={styles.previewDeleteBtn}
+                onPress={() => confirmDeletePhoto(previewPhoto)}
+              >
+                <Ionicons name="trash-outline" size={16} color="#fff" />
+                <Text style={styles.previewDeleteText}>Hapus Foto Ini</Text>
+              </TouchableOpacity>
             </View>
           ) : null}
         </View>
@@ -248,9 +311,29 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   photoBadgeText: { color: '#fff', fontSize: 11, fontWeight: '600' },
-  photoMeta: { padding: spacing.md, gap: 4 },
+  photoMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
   photoCaption: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
   photoSub: { fontSize: 12, color: colors.textMuted },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 7,
+    borderRadius: radius.sm,
+    backgroundColor: colors.dangerBg,
+  },
+  deleteBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.danger,
+  },
   previewBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.95)',
@@ -273,4 +356,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   previewSub: { color: '#94A3B8', fontSize: 12 },
+  previewDeleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.sm,
+    backgroundColor: colors.danger,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+    borderRadius: radius.full,
+  },
+  previewDeleteText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
 });
