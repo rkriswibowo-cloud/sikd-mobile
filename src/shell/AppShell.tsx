@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
 import { AuthProvider, useAuth } from '../core/authStore';
+import { ConfirmProvider } from '../core/confirmStore';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
 import { ToastProvider } from '../core/toastStore';
@@ -257,9 +258,11 @@ function AppShellContent() {
 export function AppShell() {
   return (
     <ToastProvider>
-      <AuthProvider>
-        <AppShellContent />
-      </AuthProvider>
+      <ConfirmProvider>
+        <AuthProvider>
+          <AppShellContent />
+        </AuthProvider>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

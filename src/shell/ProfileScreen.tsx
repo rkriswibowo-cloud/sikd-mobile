@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { useAuth } from '../core/authStore';
+import { useConfirm } from '../core/confirmStore';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
@@ -65,6 +66,7 @@ function getInitials(name: string): string {
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const { user, logout } = useAuth();
+  const { confirm } = useConfirm();
   const { showToast } = useToast();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
@@ -404,21 +406,18 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             { backgroundColor: colors.dangerBg, marginTop: spacing.sm },
           ]}
           onPress={() => {
-            Alert.alert(
-              'Keluar Akun',
-              `Keluar dari akun ${user?.email ?? 'Anda'}?`,
-              [
-                { text: 'Batal', style: 'cancel' },
-                {
-                  text: 'Keluar',
-                  style: 'destructive',
-                  onPress: async () => {
-                    await logout();
-                    showToast('Berhasil keluar dari akun.', 'info');
-                  },
-                },
-              ]
-            );
+            confirm({
+              title: 'Keluar dari Akun?',
+              message: `Anda akan keluar dari akun ${user?.email ?? 'Dekanat'} dan kembali ke halaman Login.`,
+              confirmLabel: 'Ya, Keluar',
+              cancelLabel: 'Batal',
+              tone: 'danger',
+              icon: 'log-out-outline',
+              onConfirm: async () => {
+                await logout();
+                showToast('Berhasil keluar dari akun.', 'info');
+              },
+            });
           }}
           activeOpacity={0.85}
         >

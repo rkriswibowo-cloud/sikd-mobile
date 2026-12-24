@@ -14,7 +14,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { Card } from '../../../core/components/Card';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
+import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
+import { useToast } from '../../../core/toastStore';
 import { useManajemenRapat } from '../store';
 import type {
   AttachmentSource,
@@ -46,6 +48,8 @@ const statusChoices: MeetingStatus[] = [
 ];
 
 export function UndanganRapatTab() {
+  const { confirm } = useConfirm();
+  const { showToast } = useToast();
   const {
     invitations,
     addInvitation,
@@ -252,8 +256,10 @@ export function UndanganRapatTab() {
 
     if (editingId) {
       updateInvitation(editingId, payload);
+      showToast('Undangan rapat berhasil diperbarui.', 'success');
     } else {
       addInvitation(payload);
+      showToast('Undangan rapat berhasil ditambahkan.', 'success');
     }
 
     resetForm();
@@ -261,18 +267,18 @@ export function UndanganRapatTab() {
   };
 
   const confirmDelete = (item: MeetingInvitation) => {
-    Alert.alert(
-      'Hapus Undangan',
-      `Yakin ingin menghapus "${item.judul}" (${item.nomorSurat})?`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: () => deleteInvitation(item.id),
-        },
-      ]
-    );
+    confirm({
+      title: 'Hapus Undangan Rapat?',
+      message: `Surat "${item.judul}" (${item.nomorSurat}) beserta data terkait akan dihapus permanen.`,
+      confirmLabel: 'Ya, Hapus',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'trash-outline',
+      onConfirm: () => {
+        deleteInvitation(item.id);
+        showToast('Undangan rapat berhasil dihapus.', 'info');
+      },
+    });
   };
 
   return (

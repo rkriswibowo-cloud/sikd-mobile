@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../core/authStore';
+import { useConfirm } from '../core/confirmStore';
 import type { AppModule } from '../core/moduleTypes';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
@@ -27,26 +27,24 @@ export function DashboardScreen({
   onOpenModulesCatalog,
 }: DashboardScreenProps) {
   const { user, logout } = useAuth();
+  const { confirm } = useConfirm();
   const { showToast } = useToast();
   const { visiMisi } = useVisiMisi();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
 
   const confirmLogout = () => {
-    Alert.alert(
-      'Keluar Akun',
-      `Keluar dari akun ${user?.email ?? 'Anda'}?`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Keluar',
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-            showToast('Berhasil keluar dari akun.', 'info');
-          },
-        },
-      ]
-    );
+    confirm({
+      title: 'Keluar dari Akun?',
+      message: `Anda akan keluar dari akun ${user?.email ?? 'Dekanat'} dan kembali ke halaman Login.`,
+      confirmLabel: 'Ya, Keluar',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'log-out-outline',
+      onConfirm: async () => {
+        await logout();
+        showToast('Berhasil keluar dari akun.', 'info');
+      },
+    });
   };
 
   return (
