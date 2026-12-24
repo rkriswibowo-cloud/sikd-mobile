@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
+import { isFirebaseConfigured } from '../core/firebase';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
 import { registerModules } from '../modules';
@@ -128,6 +129,12 @@ export function AppShell() {
         <View style={styles.infoRow}>
           <Text style={styles.infoKey}>Kanal Preview</Text>
           <Text style={styles.infoVal}>EAS Update (preview)</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoKey}>Database</Text>
+          <Text style={styles.infoVal}>
+            {isFirebaseConfigured ? 'Firebase Firestore' : 'Mode Lokal (Belum diisi)'}
+          </Text>
         </View>
       </Card>
     </ScrollView>

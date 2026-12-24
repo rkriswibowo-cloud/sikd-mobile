@@ -1,4 +1,13 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../core/firebase';
 import type {
   AttendanceRecord,
   AttendanceStatus,
@@ -9,11 +18,30 @@ import type {
   MeetingStatus,
 } from './types';
 
+const COLLECTIONS = {
+  invitations: 'manajemen_rapat_invitations',
+  attendance: 'manajemen_rapat_attendance',
+  photos: 'manajemen_rapat_photos',
+  minutes: 'manajemen_rapat_minutes',
+} as const;
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
+  const result: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) {
+      result[k] = v;
+    }
+  }
+  return result as T;
+}
+
 interface ManajemenRapatContextValue {
   invitations: MeetingInvitation[];
   attendance: AttendanceRecord[];
   photos: MeetingPhoto[];
   minutes: MeetingMinutes[];
+  isFirestoreActive: boolean;
+  syncError: string | null;
   addInvitation: (input: Omit<MeetingInvitation, 'id'>) => void;
   updateInvitation: (
     id: string,
@@ -31,7 +59,12 @@ interface ManajemenRapatContextValue {
   addPhoto: (meetingId: string, uri: string, caption: string) => void;
   deletePhoto: (photoId: string) => void;
   toggleActionItem: (minutesId: string, actionId: string) => void;
-  saveMinutesSummary: (meetingId: string, notulis: string, ringkasan: string, keputusanBaru?: string) => void;
+  saveMinutesSummary: (
+    meetingId: string,
+    notulis: string,
+    ringkasan: string,
+    keputusanBaru?: string
+  ) => void;
 }
 
 const initialInvitations: MeetingInvitation[] = [
@@ -43,7 +76,8 @@ const initialInvitations: MeetingInvitation[] = [
     waktu: '09:00 - 11:30 WIB',
     lokasi: 'Ruang Sidang Utama Lt. 2',
     pimpinanRapat: 'Prof. Dr. Ahmad Fauzi, M.Si. (Dekan)',
-    agenda: 'Evaluasi capaian IKU 2026, serapan anggaran, dan persiapan akreditasi prodi.',
+    agenda:
+      'Evaluasi capaian IKU 2026, serapan anggaran, dan persiapan akreditasi prodi.',
     status: 'Terjadwal',
     jumlahUndangan: 12,
     lampiran: {
@@ -183,20 +217,95 @@ const initialMinutes: MeetingMinutes[] = [
   },
 ];
 
-const ManajemenRapatContext = createContext<ManajemenRapatContextValue | null>(null);
+const ManajemenRapatContext = createContext<ManajemenRapatContextValue | null>(
+  null
+);
 
-export function ManajemenRapatProvider({ children }: { children: React.ReactNode }) {
-  const [invitations, setInvitations] = useState<MeetingInvitation[]>(initialInvitations);
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>(initialAttendance);
+export function ManajemenRapatProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [invitations, setInvitations] =
+    useState<MeetingInvitation[]>(initialInvitations);
+  const [attendance, setAttendance] =
+    useState<AttendanceRecord[]>(initialAttendance);
   const [photos, setPhotos] = useState<MeetingPhoto[]>(initialPhotos);
   const [minutes, setMinutes] = useState<MeetingMinutes[]>(initialMinutes);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+
+    const firestore = db;
+    const unsubInv = onSnapshot(
+      collection(firestore, COLLECTIONS.invitations),
+      (snap) => {
+        const rows = snap.docs.map((d) => ({
+          ...(d.data() as Omit<MeetingInvitation, 'id'>),
+          id: d.id,
+        }));
+        if (rows.length > 0) setInvitations(rows);
+        setSyncError(null);
+      },
+      (err) => setSyncError(err.message)
+    );
+
+    const unsubAtt = onSnapshot(
+      collection(firestore, COLLECTIONS.attendance),
+      (snap) => {
+        const rows = snap.docs.map((d) => ({
+          ...(d.data() as Omit<AttendanceRecord, 'id'>),
+          id: d.id,
+        }));
+        if (rows.length > 0) setAttendance(rows);
+      },
+      (err) => setSyncError(err.message)
+    );
+
+    const unsubPhotos = onSnapshot(
+      collection(firestore, COLLECTIONS.photos),
+      (snap) => {
+        const rows = snap.docs.map((d) => ({
+          ...(d.data() as Omit<MeetingPhoto, 'id'>),
+          id: d.id,
+        }));
+        if (rows.length > 0) setPhotos(rows);
+      },
+      (err) => setSyncError(err.message)
+    );
+
+    const unsubMinutes = onSnapshot(
+      collection(firestore, COLLECTIONS.minutes),
+      (snap) => {
+        const rows = snap.docs.map((d) => ({
+          ...(d.data() as Omit<MeetingMinutes, 'id'>),
+          id: d.id,
+        }));
+        if (rows.length > 0) setMinutes(rows);
+      },
+      (err) => setSyncError(err.message)
+    );
+
+    return () => {
+      unsubInv();
+      unsubAtt();
+      unsubPhotos();
+      unsubMinutes();
+    };
+  }, []);
 
   const addInvitation = (input: Omit<MeetingInvitation, 'id'>) => {
-    const newItem: MeetingInvitation = {
-      ...input,
-      id: `rapat-${Date.now()}`,
-    };
+    const id = `rapat-${Date.now()}`;
+    const newItem: MeetingInvitation = { ...input, id };
     setInvitations((prev) => [newItem, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      setDoc(
+        doc(db, COLLECTIONS.invitations, id),
+        stripUndefined(input as Record<string, unknown>)
+      ).catch((err) => setSyncError(err.message));
+    }
   };
 
   const updateInvitation = (
@@ -206,6 +315,13 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     setInvitations((prev) =>
       prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
     );
+
+    if (isFirebaseConfigured && db) {
+      updateDoc(
+        doc(db, COLLECTIONS.invitations, id),
+        stripUndefined(patch as Record<string, unknown>)
+      ).catch((err) => setSyncError(err.message));
+    }
   };
 
   const deleteInvitation = (id: string) => {
@@ -213,12 +329,16 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     setAttendance((prev) => prev.filter((rec) => rec.meetingId !== id));
     setPhotos((prev) => prev.filter((p) => p.meetingId !== id));
     setMinutes((prev) => prev.filter((m) => m.meetingId !== id));
+
+    if (isFirebaseConfigured && db) {
+      deleteDoc(doc(db, COLLECTIONS.invitations, id)).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   const updateInvitationStatus = (id: string, status: MeetingStatus) => {
-    setInvitations((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    );
+    updateInvitation(id, { status });
   };
 
   const updateInvitationAttachment = (
@@ -228,71 +348,108 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     setInvitations((prev) =>
       prev.map((item) => (item.id === id ? { ...item, lampiran } : item))
     );
+    if (isFirebaseConfigured && db) {
+      updateDoc(doc(db, COLLECTIONS.invitations, id), {
+        lampiran: lampiran ?? null,
+      }).catch((err) => setSyncError(err.message));
+    }
   };
 
-  const updateAttendanceStatus = (recordId: string, status: AttendanceStatus) => {
+  const updateAttendanceStatus = (
+    recordId: string,
+    status: AttendanceStatus
+  ) => {
     const now = new Date();
     const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
       now.getMinutes()
     ).padStart(2, '0')} WIB`;
+    const waktuCheckIn = status === 'Hadir' ? timeLabel : undefined;
 
     setAttendance((prev) =>
       prev.map((rec) =>
-        rec.id === recordId
-          ? {
-              ...rec,
-              status,
-              waktuCheckIn: status === 'Hadir' ? timeLabel : undefined,
-            }
-          : rec
+        rec.id === recordId ? { ...rec, status, waktuCheckIn } : rec
       )
     );
+
+    if (isFirebaseConfigured && db) {
+      updateDoc(doc(db, COLLECTIONS.attendance, recordId), {
+        status,
+        waktuCheckIn: waktuCheckIn ?? null,
+      }).catch((err) => setSyncError(err.message));
+    }
   };
 
   const addParticipant = (meetingId: string, nama: string, jabatan: string) => {
-    const newRec: AttendanceRecord = {
-      id: `att-${Date.now()}`,
+    const id = `att-${Date.now()}`;
+    const payload: Omit<AttendanceRecord, 'id'> = {
       meetingId,
       nama,
       jabatan,
       status: 'Belum Konfirmasi',
     };
-    setAttendance((prev) => [newRec, ...prev]);
+    setAttendance((prev) => [{ ...payload, id }, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, COLLECTIONS.attendance, id), payload).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   const deleteParticipant = (recordId: string) => {
     setAttendance((prev) => prev.filter((rec) => rec.id !== recordId));
+    if (isFirebaseConfigured && db) {
+      deleteDoc(doc(db, COLLECTIONS.attendance, recordId)).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   const addPhoto = (meetingId: string, uri: string, caption: string) => {
-    const newPhoto: MeetingPhoto = {
-      id: `foto-${Date.now()}`,
+    const id = `foto-${Date.now()}`;
+    const payload: Omit<MeetingPhoto, 'id'> = {
       meetingId,
       uri,
       caption,
       uploadedAt: 'Baru saja',
       uploadedBy: 'Admin Dekanat',
     };
-    setPhotos((prev) => [newPhoto, ...prev]);
+    setPhotos((prev) => [{ ...payload, id }, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, COLLECTIONS.photos, id), payload).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   const deletePhoto = (photoId: string) => {
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+    if (isFirebaseConfigured && db) {
+      deleteDoc(doc(db, COLLECTIONS.photos, photoId)).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   const toggleActionItem = (minutesId: string, actionId: string) => {
+    let updatedActions: MeetingMinutes['tindakLanjut'] | null = null;
+
     setMinutes((prev) =>
-      prev.map((m) =>
-        m.id === minutesId
-          ? {
-              ...m,
-              tindakLanjut: m.tindakLanjut.map((act) =>
-                act.id === actionId ? { ...act, selesai: !act.selesai } : act
-              ),
-            }
-          : m
-      )
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        updatedActions = m.tindakLanjut.map((act) =>
+          act.id === actionId ? { ...act, selesai: !act.selesai } : act
+        );
+        return { ...m, tindakLanjut: updatedActions };
+      })
     );
+
+    if (isFirebaseConfigured && db && updatedActions) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tindakLanjut: updatedActions,
+      }).catch((err) => setSyncError(err.message));
+    }
   };
 
   const saveMinutesSummary = (
@@ -301,35 +458,45 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
     ringkasan: string,
     keputusanBaru?: string
   ) => {
-    setMinutes((prev) => {
-      const existing = prev.find((m) => m.meetingId === meetingId);
-      if (existing) {
-        return prev.map((m) =>
-          m.meetingId === meetingId
-            ? {
-                ...m,
-                notulis,
-                ringkasan,
-                keputusan: keputusanBaru
-                  ? [...m.keputusan, keputusanBaru]
-                  : m.keputusan,
-                updatedAt: 'Baru saja',
-              }
-            : m
-        );
-      }
-
-      const created: MeetingMinutes = {
-        id: `not-${Date.now()}`,
-        meetingId,
+    const existing = minutes.find((m) => m.meetingId === meetingId);
+    if (existing) {
+      const nextKeputusan = keputusanBaru
+        ? [...existing.keputusan, keputusanBaru]
+        : existing.keputusan;
+      const patch = {
         notulis,
         ringkasan,
-        keputusan: keputusanBaru ? [keputusanBaru] : [],
-        tindakLanjut: [],
+        keputusan: nextKeputusan,
         updatedAt: 'Baru saja',
       };
-      return [created, ...prev];
-    });
+      setMinutes((prev) =>
+        prev.map((m) => (m.meetingId === meetingId ? { ...m, ...patch } : m))
+      );
+
+      if (isFirebaseConfigured && db) {
+        updateDoc(doc(db, COLLECTIONS.minutes, existing.id), patch).catch(
+          (err) => setSyncError(err.message)
+        );
+      }
+      return;
+    }
+
+    const id = `not-${Date.now()}`;
+    const payload: Omit<MeetingMinutes, 'id'> = {
+      meetingId,
+      notulis,
+      ringkasan,
+      keputusan: keputusanBaru ? [keputusanBaru] : [],
+      tindakLanjut: [],
+      updatedAt: 'Baru saja',
+    };
+    setMinutes((prev) => [{ ...payload, id }, ...prev]);
+
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, COLLECTIONS.minutes, id), payload).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
   };
 
   return (
@@ -339,6 +506,8 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
         attendance,
         photos,
         minutes,
+        isFirestoreActive: isFirebaseConfigured,
+        syncError,
         addInvitation,
         updateInvitation,
         deleteInvitation,
@@ -361,7 +530,9 @@ export function ManajemenRapatProvider({ children }: { children: React.ReactNode
 export function useManajemenRapat() {
   const ctx = useContext(ManajemenRapatContext);
   if (!ctx) {
-    throw new Error('useManajemenRapat harus digunakan di dalam ManajemenRapatProvider');
+    throw new Error(
+      'useManajemenRapat harus digunakan di dalam ManajemenRapatProvider'
+    );
   }
   return ctx;
 }
