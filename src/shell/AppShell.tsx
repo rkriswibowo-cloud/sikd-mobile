@@ -10,11 +10,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
-import { isFirebaseConfigured } from '../core/firebase';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
 import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
+import { ProfileScreen } from './ProfileScreen';
 
 registerModules();
 
@@ -109,42 +109,9 @@ export function AppShell() {
     </ScrollView>
   );
 
-  const renderProfileTab = () => (
-    <ScrollView contentContainerStyle={styles.tabContent}>
-      <Card style={styles.profileHero}>
-        <View style={styles.profileAvatar}>
-          <Text style={styles.profileAvatarText}>AF</Text>
-        </View>
-        <Text style={styles.profileName}>Prof. Dr. Ahmad Fauzi, M.Si.</Text>
-        <Text style={styles.profileRole}>Dekan Fakultas</Text>
-        <StatusBadge label="Aktif • Periode 2024–2028" tone="success" />
-      </Card>
-
-      <Card style={styles.infoCard}>
-        <Text style={styles.infoTitle}>Informasi Sistem</Text>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoKey}>Aplikasi</Text>
-          <Text style={styles.infoVal}>SIKD Mobile v1.0.0</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoKey}>Arsitektur</Text>
-          <Text style={styles.infoVal}>
-            Modular Registry ({enabledModules.length} aktif)
-          </Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoKey}>Kanal Preview</Text>
-          <Text style={styles.infoVal}>EAS Update (preview)</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoKey}>Database</Text>
-          <Text style={styles.infoVal}>
-            {isFirebaseConfigured ? 'Firebase Firestore' : 'Mode Lokal (Belum diisi)'}
-          </Text>
-        </View>
-      </Card>
-    </ScrollView>
-  );
+  const isHomeActive = !activeRoute && shellTab === 'home';
+  const isModulesActive = !activeRoute && shellTab === 'modules';
+  const isProfileActive = !activeRoute && shellTab === 'profile';
 
   return (
     <SafeAreaView
@@ -167,110 +134,93 @@ export function AppShell() {
           ) : shellTab === 'modules' ? (
             renderModulesTab()
           ) : (
-            renderProfileTab()
+            <ProfileScreen activeModulesCount={enabledModules.length} />
           )}
         </View>
 
-        <View style={styles.bottomBar}>
-          <TouchableOpacity
-            style={styles.bottomTab}
-            onPress={() => switchShellTab('home')}
-          >
-            <Ionicons
-              name={!activeRoute && shellTab === 'home' ? 'grid' : 'grid-outline'}
-              size={21}
-              color={
-                !activeRoute && shellTab === 'home'
-                  ? colors.primary
-                  : colors.textMuted
-              }
-            />
-            <Text
-              style={[
-                styles.bottomLabel,
-                !activeRoute && shellTab === 'home' && styles.bottomLabelActive,
-              ]}
+        {/* Floating Dock-Style Navigation */}
+        <View style={styles.dockWrapper}>
+          <View style={styles.dockBar}>
+            <TouchableOpacity
+              style={[styles.dockTab, isHomeActive && styles.dockTabActive]}
+              onPress={() => switchShellTab('home')}
+              activeOpacity={0.8}
             >
-              Beranda
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name={isHomeActive ? 'grid' : 'grid-outline'}
+                size={20}
+                color={isHomeActive ? '#FFFFFF' : colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.dockLabel,
+                  isHomeActive && styles.dockLabelActive,
+                ]}
+              >
+                Beranda
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.bottomTab}
-            onPress={() => openModule('manajemen-rapat')}
-          >
-            <Ionicons
-              name={isInsideRapat ? 'calendar' : 'calendar-outline'}
-              size={21}
-              color={isInsideRapat ? colors.primary : colors.textMuted}
-            />
-            <Text
-              style={[
-                styles.bottomLabel,
-                isInsideRapat && styles.bottomLabelActive,
-              ]}
+            <TouchableOpacity
+              style={[styles.dockTab, isInsideRapat && styles.dockTabActive]}
+              onPress={() => openModule('manajemen-rapat')}
+              activeOpacity={0.8}
             >
-              Rapat
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name={isInsideRapat ? 'calendar' : 'calendar-outline'}
+                size={20}
+                color={isInsideRapat ? '#FFFFFF' : colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.dockLabel,
+                  isInsideRapat && styles.dockLabelActive,
+                ]}
+              >
+                Rapat
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.bottomTab}
-            onPress={() => switchShellTab('modules')}
-          >
-            <Ionicons
-              name={
-                !activeRoute && shellTab === 'modules'
-                  ? 'layers'
-                  : 'layers-outline'
-              }
-              size={21}
-              color={
-                !activeRoute && shellTab === 'modules'
-                  ? colors.primary
-                  : colors.textMuted
-              }
-            />
-            <Text
-              style={[
-                styles.bottomLabel,
-                !activeRoute &&
-                  shellTab === 'modules' &&
-                  styles.bottomLabelActive,
-              ]}
+            <TouchableOpacity
+              style={[styles.dockTab, isModulesActive && styles.dockTabActive]}
+              onPress={() => switchShellTab('modules')}
+              activeOpacity={0.8}
             >
-              Modul
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name={isModulesActive ? 'layers' : 'layers-outline'}
+                size={20}
+                color={isModulesActive ? '#FFFFFF' : colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.dockLabel,
+                  isModulesActive && styles.dockLabelActive,
+                ]}
+              >
+                Modul
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.bottomTab}
-            onPress={() => switchShellTab('profile')}
-          >
-            <Ionicons
-              name={
-                !activeRoute && shellTab === 'profile'
-                  ? 'person'
-                  : 'person-outline'
-              }
-              size={21}
-              color={
-                !activeRoute && shellTab === 'profile'
-                  ? colors.primary
-                  : colors.textMuted
-              }
-            />
-            <Text
-              style={[
-                styles.bottomLabel,
-                !activeRoute &&
-                  shellTab === 'profile' &&
-                  styles.bottomLabelActive,
-              ]}
+            <TouchableOpacity
+              style={[styles.dockTab, isProfileActive && styles.dockTabActive]}
+              onPress={() => switchShellTab('profile')}
+              activeOpacity={0.8}
             >
-              Profil
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name={isProfileActive ? 'person' : 'person-outline'}
+                size={20}
+                color={isProfileActive ? '#FFFFFF' : colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.dockLabel,
+                  isProfileActive && styles.dockLabelActive,
+                ]}
+              >
+                Profil
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </SafeAreaView>
@@ -288,28 +238,45 @@ const styles = StyleSheet.create({
   shellContent: {
     flex: 1,
   },
-  bottomBar: {
+  dockWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    backgroundColor: 'transparent',
+  },
+  dockBar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    borderRadius: 28,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
   },
-  bottomTab: {
+  dockTab: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 5,
+    paddingVertical: 10,
+    borderRadius: 22,
   },
-  bottomLabel: {
+  dockTabActive: {
+    backgroundColor: colors.primary,
+  },
+  dockLabel: {
     fontSize: 11,
     fontWeight: '600',
     color: colors.textMuted,
   },
-  bottomLabelActive: {
-    color: colors.primary,
+  dockLabelActive: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   tabContent: {
@@ -360,59 +327,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
     marginTop: 2,
-  },
-  profileHero: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xl,
-  },
-  profileAvatar: {
-    width: 68,
-    height: 68,
-    borderRadius: radius.full,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  profileAvatarText: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  profileName: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  profileRole: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: 4,
-  },
-  infoCard: {
-    gap: spacing.sm,
-  },
-  infoTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 4,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  infoKey: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  infoVal: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textPrimary,
   },
 });

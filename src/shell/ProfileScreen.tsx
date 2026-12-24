@@ -1,0 +1,738 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../core/firebase';
+import { colors, radius, spacing } from '../core/theme';
+
+interface ProfileScreenProps {
+  activeModulesCount: number;
+}
+
+interface DeanProfile {
+  nama: string;
+  jabatan: string;
+  fakultas: string;
+  nip: string;
+  periode: string;
+  pengabdianTahun: string;
+  email: string;
+  tentang: string;
+  pendidikan: string;
+  pengalaman: string;
+  photoUri?: string;
+}
+
+const defaultProfile: DeanProfile = {
+  nama: 'Prof. Dr. Ahmad Fauzi, M.Si.',
+  jabatan: 'Dekan Fakultas',
+  fakultas: 'Fakultas Sains & Teknologi',
+  nip: 'NIP. 19750412 200212 1 002',
+  periode: '2024–2028',
+  pengabdianTahun: '15 Thn',
+  email: 'dekan@fakultas.ac.id',
+  tentang:
+    'Memimpin tata kelola akademik, riset, dan pengembangan sumber daya fakultas secara transparan, kolaboratif, dan berbasis kinerja terukur.',
+  pendidikan:
+    'S3 Ilmu Manajemen Pendidikan • S2 Sains Terapan • S1 Pendidikan MIPA',
+  pengalaman:
+    'Dekan Fakultas (2024–sekarang) • Wakil Dekan I Bidang Akademik (2020–2024) • Ketua Program Studi (2016–2020)',
+};
+
+type ProfileSectionTab = 'tentang' | 'pendidikan' | 'pengalaman' | 'sistem';
+
+function getInitials(name: string): string {
+  const clean = name.replace(/^(Prof\.|Dr\.|Drs\.|Ir\.|H\.|Hj\.)\s*/gi, '');
+  const parts = clean.split(' ').filter(Boolean);
+  if (parts.length === 0) return 'AF';
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
+  const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
+  const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
+  const [editVisible, setEditVisible] = useState(false);
+
+  // Form state for editing
+  const [draft, setDraft] = useState<DeanProfile>(defaultProfile);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+    const ref = doc(db, 'sikd_profile', 'dekan');
+    const unsub = onSnapshot(ref, (snap) => {
+      if (snap.exists()) {
+        setProfile({ ...defaultProfile, ...(snap.data() as Partial<DeanProfile>) });
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const openEditModal = () => {
+    setDraft(profile);
+    setEditVisible(true);
+  };
+
+  const handlePickPhoto = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        'Izin Diperlukan',
+        'Aktifkan izin galeri untuk mengganti foto profil.'
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setDraft((prev) => ({ ...prev, photoUri: result.assets[0].uri }));
+    }
+  };
+
+  const handleSaveProfile = () => {
+    if (!draft.nama.trim()) {
+      Alert.alert('Validasi', 'Nama Dekan wajib diisi.');
+      return;
+    }
+    const next = { ...draft, nama: draft.nama.trim() };
+    setProfile(next);
+    setEditVisible(false);
+
+    if (isFirebaseConfigured && db) {
+      const cleanPayload: Record<string, unknown> = { ...next };
+      if (!next.photoUri) delete cleanPayload.photoUri;
+      setDoc(doc(db, 'sikd_profile', 'dekan'), cleanPayload).catch(() => {
+        // Keep local state if offline
+      });
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Top Hero Header matching right-side reference */}
+        <View style={styles.heroWrap}>
+          <View style={styles.heroTopActions}>
+            <View style={styles.rolePill}>
+              <Ionicons name="school-outline" size={14} color={colors.primary} />
+              <Text style={styles.rolePillText}>{profile.jabatan}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.iconActionBtn}
+              onPress={openEditModal}
+            >
+              <Ionicons name="create-outline" size={18} color={colors.primary} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.heroMainRow}>
+            <View style={styles.heroInfoCol}>
+              <Text style={styles.heroName}>{profile.nama}</Text>
+              <Text style={styles.heroCred}>{profile.fakultas}</Text>
+              <Text style={styles.heroNip}>{profile.nip}</Text>
+              <View style={styles.periodeRow}>
+                <Text style={styles.periodeHighlight}>{profile.periode}</Text>
+                <Text style={styles.periodeSub}> / masa bakti</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.portraitWrap}
+              onPress={openEditModal}
+              activeOpacity={0.85}
+            >
+              {profile.photoUri ? (
+                <Image
+                  source={{ uri: profile.photoUri }}
+                  style={styles.portraitImg}
+                />
+              ) : (
+                <View style={styles.portraitFallback}>
+                  <Text style={styles.portraitInitials}>
+                    {getInitials(profile.nama)}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.cameraMini}>
+                <Ionicons name="camera" size={12} color="#fff" />
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* 3 Metric Cards Overlapping Hero Bottom */}
+        <View style={styles.metricsRow}>
+          <View style={styles.metricCard}>
+            <View style={[styles.metricIcon, { backgroundColor: colors.primaryLight }]}>
+              <Ionicons name="people" size={16} color={colors.primary} />
+            </View>
+            <Text style={styles.metricVal}>3 Rapat</Text>
+            <Text style={styles.metricLabel}>Bulan Ini</Text>
+          </View>
+
+          <View style={styles.metricCard}>
+            <View style={[styles.metricIcon, { backgroundColor: colors.peach }]}>
+              <Ionicons name="briefcase" size={16} color={colors.secondary} />
+            </View>
+            <Text style={styles.metricVal}>{profile.pengabdianTahun}</Text>
+            <Text style={styles.metricLabel}>Pengabdian</Text>
+          </View>
+
+          <View style={styles.metricCard}>
+            <View style={[styles.metricIcon, { backgroundColor: colors.accentGoldBg }]}>
+              <Ionicons name="star" size={16} color={colors.accentGold} />
+            </View>
+            <Text style={styles.metricVal}>83%</Text>
+            <Text style={styles.metricLabel}>Kehadiran</Text>
+          </View>
+        </View>
+
+        {/* Segmented Tabs */}
+        <View style={styles.segBar}>
+          {(
+            [
+              { id: 'tentang', label: 'Tentang' },
+              { id: 'pendidikan', label: 'Pendidikan' },
+              { id: 'pengalaman', label: 'Pengalaman' },
+              { id: 'sistem', label: 'Sistem' },
+            ] as const
+          ).map((t) => {
+            const active = sectionTab === t.id;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                onPress={() => setSectionTab(t.id)}
+                style={[styles.segTab, active && styles.segTabActive]}
+              >
+                <Text
+                  style={[styles.segTabText, active && styles.segTabTextActive]}
+                >
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Tab Body */}
+        <View style={styles.bodyCard}>
+          {sectionTab === 'tentang' ? (
+            <>
+              <Text style={styles.sectionHeading}>Deskripsi & Mandat</Text>
+              <Text style={styles.bodyParagraph}>{profile.tentang}</Text>
+
+              <View style={styles.twoColCards}>
+                <View style={styles.miniInfoCard}>
+                  <Ionicons
+                    name="mail-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.miniLabel}>Email Resmi</Text>
+                  <Text style={styles.miniValue} numberOfLines={1}>
+                    {profile.email}
+                  </Text>
+                </View>
+
+                <View style={styles.miniInfoCard}>
+                  <Ionicons
+                    name="layers-outline"
+                    size={18}
+                    color={colors.secondary}
+                  />
+                  <Text style={styles.miniLabel}>Modul Aktif</Text>
+                  <Text style={styles.miniValue}>
+                    {activeModulesCount} Modul SIKD
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : sectionTab === 'pendidikan' ? (
+            <>
+              <Text style={styles.sectionHeading}>Riwayat Pendidikan</Text>
+              <Text style={styles.bodyParagraph}>{profile.pendidikan}</Text>
+            </>
+          ) : sectionTab === 'pengalaman' ? (
+            <>
+              <Text style={styles.sectionHeading}>Pengalaman Struktural</Text>
+              <Text style={styles.bodyParagraph}>{profile.pengalaman}</Text>
+            </>
+          ) : (
+            <View style={styles.sysList}>
+              <Text style={styles.sectionHeading}>Informasi Sistem</Text>
+              <View style={styles.sysRow}>
+                <Text style={styles.sysKey}>Aplikasi</Text>
+                <Text style={styles.sysVal}>SIKD Mobile v1.0.0</Text>
+              </View>
+              <View style={styles.sysRow}>
+                <Text style={styles.sysKey}>Arsitektur</Text>
+                <Text style={styles.sysVal}>
+                  Modular ({activeModulesCount} aktif)
+                </Text>
+              </View>
+              <View style={styles.sysRow}>
+                <Text style={styles.sysKey}>Kanal Preview</Text>
+                <Text style={styles.sysVal}>EAS Update (preview)</Text>
+              </View>
+              <View style={styles.sysRow}>
+                <Text style={styles.sysKey}>Database</Text>
+                <Text style={styles.sysVal}>
+                  {isFirebaseConfigured ? 'Firebase Firestore' : 'Mode Lokal'}
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* Primary Action Pill CTA (matching bottom button in reference) */}
+        <TouchableOpacity
+          style={styles.ctaButton}
+          onPress={openEditModal}
+          activeOpacity={0.85}
+        >
+          <View style={styles.ctaLeft}>
+            <Ionicons name="create-outline" size={18} color="#fff" />
+            <Text style={styles.ctaText}>Edit Profil Dekan</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={18} color={colors.secondary} />
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Modal Edit Profil */}
+      <Modal visible={editVisible} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Profil Dekan</Text>
+              <TouchableOpacity onPress={() => setEditVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.formGap}>
+              <TouchableOpacity
+                style={styles.photoPickerBtn}
+                onPress={handlePickPhoto}
+              >
+                <Ionicons
+                  name="image-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+                <Text style={styles.photoPickerText}>
+                  {draft.photoUri ? 'Ganti Foto Profil' : 'Pilih Foto Profil'}
+                </Text>
+              </TouchableOpacity>
+
+              <TextInput
+                placeholder="Nama Lengkap & Gelar *"
+                value={draft.nama}
+                onChangeText={(v) => setDraft((p) => ({ ...p, nama: v }))}
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="Jabatan"
+                value={draft.jabatan}
+                onChangeText={(v) => setDraft((p) => ({ ...p, jabatan: v }))}
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="Nama Fakultas"
+                value={draft.fakultas}
+                onChangeText={(v) => setDraft((p) => ({ ...p, fakultas: v }))}
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="NIP / NIDN"
+                value={draft.nip}
+                onChangeText={(v) => setDraft((p) => ({ ...p, nip: v }))}
+                style={styles.input}
+              />
+              <View style={styles.rowInputs}>
+                <TextInput
+                  placeholder="Periode (2024–2028)"
+                  value={draft.periode}
+                  onChangeText={(v) => setDraft((p) => ({ ...p, periode: v }))}
+                  style={[styles.input, { flex: 1 }]}
+                />
+                <TextInput
+                  placeholder="Pengabdian (15 Thn)"
+                  value={draft.pengabdianTahun}
+                  onChangeText={(v) =>
+                    setDraft((p) => ({ ...p, pengabdianTahun: v }))
+                  }
+                  style={[styles.input, { flex: 1 }]}
+                />
+              </View>
+              <TextInput
+                placeholder="Email Resmi"
+                value={draft.email}
+                onChangeText={(v) => setDraft((p) => ({ ...p, email: v }))}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="Tentang / Deskripsi Singkat"
+                value={draft.tentang}
+                onChangeText={(v) => setDraft((p) => ({ ...p, tentang: v }))}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+              <TextInput
+                placeholder="Riwayat Pendidikan"
+                value={draft.pendidikan}
+                onChangeText={(v) => setDraft((p) => ({ ...p, pendidikan: v }))}
+                multiline
+                numberOfLines={2}
+                style={[styles.input, styles.textArea]}
+              />
+              <TextInput
+                placeholder="Pengalaman Struktural"
+                value={draft.pengalaman}
+                onChangeText={(v) => setDraft((p) => ({ ...p, pengalaman: v }))}
+                multiline
+                numberOfLines={2}
+                style={[styles.input, styles.textArea]}
+              />
+
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleSaveProfile}
+              >
+                <Text style={styles.saveBtnText}>Simpan Profil</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  scrollContent: { paddingBottom: 110 },
+  heroWrap: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: 42,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    gap: spacing.md,
+  },
+  heroTopActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  rolePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+  },
+  rolePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  iconActionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  heroInfoCol: { flex: 1, gap: 4 },
+  heroName: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: colors.primary,
+    lineHeight: 27,
+  },
+  heroCred: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  heroNip: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  periodeRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: 6,
+  },
+  periodeHighlight: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  periodeSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  portraitWrap: {
+    position: 'relative',
+  },
+  portraitImg: {
+    width: 96,
+    height: 112,
+    borderRadius: radius.md,
+    borderWidth: 3,
+    borderColor: colors.surface,
+  },
+  portraitFallback: {
+    width: 96,
+    height: 112,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    borderWidth: 3,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  portraitInitials: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#fff',
+  },
+  cameraMini: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.secondary,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginTop: -26,
+  },
+  metricCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    gap: 4,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  metricIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.primary,
+    marginTop: 2,
+  },
+  metricLabel: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  segBar: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  segTab: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  segTabActive: {
+    borderBottomColor: colors.primary,
+  },
+  segTabText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  segTabTextActive: {
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  bodyCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sectionHeading: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  bodyParagraph: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
+  twoColCards: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  miniInfoCard: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderRadius: radius.sm,
+    padding: spacing.md,
+    gap: 4,
+  },
+  miniLabel: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  miniValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  sysList: { gap: spacing.xs },
+  sysRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  sysKey: { fontSize: 13, color: colors.textSecondary },
+  sysVal: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  ctaButton: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  ctaLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  ctaText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 43, 54, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.lg,
+    maxHeight: '90%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.primary },
+  formGap: { gap: spacing.sm, paddingBottom: 24 },
+  photoPickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: 12,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.primaryMuted,
+    backgroundColor: colors.primaryLight,
+  },
+  photoPickerText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  rowInputs: { flexDirection: 'row', gap: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  textArea: { minHeight: 72, textAlignVertical: 'top' },
+  saveBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 13,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    marginTop: spacing.xs,
+  },
+  saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+});
