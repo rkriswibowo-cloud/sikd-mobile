@@ -90,46 +90,34 @@ export function DashboardScreen({
           </View>
         </View>
 
-        {/* Campus Illustration Front Banner */}
-        <View style={styles.campusBannerCard}>
-          <Image
-            source={campusHeroImg}
-            style={styles.campusBannerImage}
-            resizeMode="contain"
-          />
-          <View style={styles.campusBannerFooter}>
-            <View style={styles.campusTagRow}>
-              <View style={styles.campusDot} />
-              <Text style={styles.campusBannerTitle}>
-                Universitas Anwar Medika
-              </Text>
-            </View>
-            <View style={styles.campusBadge}>
-              <Text style={styles.campusBadgeText}>Dekanat Portal</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Hero Section Card: Visi & Misi Fakultas */}
+        {/* Hero Section Card: Visi & Misi Fakultas with Transparent Campus Background */}
         <View style={styles.heroCard}>
           <View style={styles.heroCardDecoCircle} />
-          <View style={styles.visiBadge}>
-            <Ionicons name="sparkles" size={14} color={colors.secondary} />
-            <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
-          </View>
+          <Image
+            source={campusHeroImg}
+            style={styles.heroCampusBg}
+            resizeMode="contain"
+          />
 
-          <Text style={styles.visiText}>{visiMisi.visi}</Text>
-          <Text style={styles.misiText}>{visiMisi.misiSingkat}</Text>
+          <View style={styles.heroRightContent}>
+            <View style={styles.visiBadge}>
+              <Ionicons name="sparkles" size={13} color={colors.secondary} />
+              <Text style={styles.visiBadgeText}>VISI & MISI FAKULTAS</Text>
+            </View>
 
-          <View style={styles.heroCardFooter}>
-            <TouchableOpacity
-              style={styles.ctaPill}
-              onPress={() => setVisiModalVisible(true)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
-            </TouchableOpacity>
-            <Text style={styles.periodeText}>{visiMisi.periodeRenstra}</Text>
+            <Text style={styles.visiText}>{visiMisi.visi}</Text>
+            <Text style={styles.misiText}>{visiMisi.misiSingkat}</Text>
+
+            <View style={styles.heroCardFooter}>
+              <Text style={styles.periodeText}>{visiMisi.periodeRenstra}</Text>
+              <TouchableOpacity
+                style={styles.ctaPill}
+                onPress={() => setVisiModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.ctaPillText}>Detail Visi & Misi</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -327,132 +315,107 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.secondary,
   },
-  campusBannerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 3,
-    gap: spacing.xs,
-  },
-  campusBannerImage: {
-    width: '100%',
-    height: 150,
-  },
-  campusBannerFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  campusTagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  campusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.secondary,
-  },
-  campusBannerTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  campusBadge: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-  },
-  campusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primary,
-  },
   heroCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#E8F0FC',
     borderRadius: radius.lg,
-    padding: spacing.xl,
-    gap: spacing.sm,
+    padding: spacing.lg,
+    paddingBottom: spacing.lg,
+    minHeight: 235,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#D0DFF5',
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.12,
     shadowRadius: 14,
-    elevation: 5,
+    elevation: 4,
   },
   heroCardDecoCircle: {
     position: 'absolute',
-    right: -35,
-    top: -35,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    right: -40,
+    top: -40,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 107, 0, 0.10)',
+  },
+  heroCampusBg: {
+    position: 'absolute',
+    left: -10,
+    bottom: -2,
+    width: 245,
+    height: 112,
+    opacity: 0.92,
+  },
+  heroRightContent: {
+    alignItems: 'flex-end',
+    paddingLeft: 76,
+    gap: 6,
   },
   visiBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 10,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: radius.full,
   },
   visiBadgeText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
-    color: '#FDE68A',
+    color: '#FFFFFF',
   },
   visiText: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 28,
+    color: colors.primary,
+    lineHeight: 25,
+    textAlign: 'right',
     marginTop: 4,
   },
   misiText: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#D9E4EA',
-    lineHeight: 22,
-    marginTop: 2,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    lineHeight: 20,
+    textAlign: 'right',
+    backgroundColor: 'rgba(232, 240, 252, 0.72)',
+    borderRadius: 8,
+    paddingHorizontal: 4,
   },
   heroCardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   ctaPill: {
     backgroundColor: colors.secondary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: radius.full,
+    shadowColor: colors.secondary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
   ctaPillText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   periodeText: {
-    fontSize: 12,
-    color: '#9FB3BF',
-    fontWeight: '600',
+    fontSize: 11,
+    color: colors.primaryMuted,
+    fontWeight: '700',
+    backgroundColor: 'rgba(232, 240, 252, 0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.full,
   },
   sectionHeader: {
     flexDirection: 'row',
