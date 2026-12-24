@@ -53,9 +53,15 @@ export function AppShell() {
     : undefined;
 
   const ActiveComponent = activeModule?.component;
+  const isInsideRapat = activeRoute?.moduleId === 'manajemen-rapat';
 
   const openModule = (moduleId: string, subMenuId?: string) => {
     setActiveRoute({ moduleId, subMenuId });
+  };
+
+  const switchShellTab = (tab: ShellTab) => {
+    setActiveRoute(null);
+    setShellTab(tab);
   };
 
   const renderModulesTab = () => (
@@ -145,106 +151,128 @@ export function AppShell() {
       style={styles.safeArea}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      {ActiveComponent && activeRoute ? (
-        <ActiveComponent
-          initialSubMenuId={activeRoute.subMenuId}
-          onNavigateBack={() => {
-            setActiveRoute(null);
-            setShellTab('home');
-          }}
-        />
-      ) : (
-        <View style={styles.shellBody}>
-          <View style={styles.shellContent}>
-            {shellTab === 'home' ? (
-              <DashboardScreen
-                modules={enabledModules}
-                onOpenModule={openModule}
-                onOpenModulesCatalog={() => setShellTab('modules')}
-              />
-            ) : shellTab === 'modules' ? (
-              renderModulesTab()
-            ) : (
-              renderProfileTab()
-            )}
-          </View>
-
-          <View style={styles.bottomBar}>
-            <TouchableOpacity
-              style={styles.bottomTab}
-              onPress={() => setShellTab('home')}
-            >
-              <Ionicons
-                name={shellTab === 'home' ? 'grid' : 'grid-outline'}
-                size={21}
-                color={shellTab === 'home' ? colors.primary : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.bottomLabel,
-                  shellTab === 'home' && styles.bottomLabelActive,
-                ]}
-              >
-                Beranda
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.bottomTab}
-              onPress={() => openModule('manajemen-rapat')}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={21}
-                color={colors.textMuted}
-              />
-              <Text style={styles.bottomLabel}>Rapat</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.bottomTab}
-              onPress={() => setShellTab('modules')}
-            >
-              <Ionicons
-                name={shellTab === 'modules' ? 'layers' : 'layers-outline'}
-                size={21}
-                color={
-                  shellTab === 'modules' ? colors.primary : colors.textMuted
-                }
-              />
-              <Text
-                style={[
-                  styles.bottomLabel,
-                  shellTab === 'modules' && styles.bottomLabelActive,
-                ]}
-              >
-                Modul
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.bottomTab}
-              onPress={() => setShellTab('profile')}
-            >
-              <Ionicons
-                name={shellTab === 'profile' ? 'person' : 'person-outline'}
-                size={21}
-                color={
-                  shellTab === 'profile' ? colors.primary : colors.textMuted
-                }
-              />
-              <Text
-                style={[
-                  styles.bottomLabel,
-                  shellTab === 'profile' && styles.bottomLabelActive,
-                ]}
-              >
-                Profil
-              </Text>
-            </TouchableOpacity>
-          </View>
+      <View style={styles.shellBody}>
+        <View style={styles.shellContent}>
+          {ActiveComponent && activeRoute ? (
+            <ActiveComponent
+              initialSubMenuId={activeRoute.subMenuId}
+              onNavigateBack={() => switchShellTab('home')}
+            />
+          ) : shellTab === 'home' ? (
+            <DashboardScreen
+              modules={enabledModules}
+              onOpenModule={openModule}
+              onOpenModulesCatalog={() => switchShellTab('modules')}
+            />
+          ) : shellTab === 'modules' ? (
+            renderModulesTab()
+          ) : (
+            renderProfileTab()
+          )}
         </View>
-      )}
+
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={styles.bottomTab}
+            onPress={() => switchShellTab('home')}
+          >
+            <Ionicons
+              name={!activeRoute && shellTab === 'home' ? 'grid' : 'grid-outline'}
+              size={21}
+              color={
+                !activeRoute && shellTab === 'home'
+                  ? colors.primary
+                  : colors.textMuted
+              }
+            />
+            <Text
+              style={[
+                styles.bottomLabel,
+                !activeRoute && shellTab === 'home' && styles.bottomLabelActive,
+              ]}
+            >
+              Beranda
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomTab}
+            onPress={() => openModule('manajemen-rapat')}
+          >
+            <Ionicons
+              name={isInsideRapat ? 'calendar' : 'calendar-outline'}
+              size={21}
+              color={isInsideRapat ? colors.primary : colors.textMuted}
+            />
+            <Text
+              style={[
+                styles.bottomLabel,
+                isInsideRapat && styles.bottomLabelActive,
+              ]}
+            >
+              Rapat
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomTab}
+            onPress={() => switchShellTab('modules')}
+          >
+            <Ionicons
+              name={
+                !activeRoute && shellTab === 'modules'
+                  ? 'layers'
+                  : 'layers-outline'
+              }
+              size={21}
+              color={
+                !activeRoute && shellTab === 'modules'
+                  ? colors.primary
+                  : colors.textMuted
+              }
+            />
+            <Text
+              style={[
+                styles.bottomLabel,
+                !activeRoute &&
+                  shellTab === 'modules' &&
+                  styles.bottomLabelActive,
+              ]}
+            >
+              Modul
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomTab}
+            onPress={() => switchShellTab('profile')}
+          >
+            <Ionicons
+              name={
+                !activeRoute && shellTab === 'profile'
+                  ? 'person'
+                  : 'person-outline'
+              }
+              size={21}
+              color={
+                !activeRoute && shellTab === 'profile'
+                  ? colors.primary
+                  : colors.textMuted
+              }
+            />
+            <Text
+              style={[
+                styles.bottomLabel,
+                !activeRoute &&
+                  shellTab === 'profile' &&
+                  styles.bottomLabelActive,
+              ]}
+            >
+              Profil
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
