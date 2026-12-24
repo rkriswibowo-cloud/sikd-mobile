@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -70,8 +71,13 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
   const { showToast } = useToast();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
+  const [imgError, setImgError] = useState(false);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
   const [editVisible, setEditVisible] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [profile.photoUri]);
 
   // Form state for editing profile
   const [draft, setDraft] = useState<DeanProfile>(defaultProfile);
@@ -143,10 +149,18 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.7,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.35,
+      base64: true,
     });
     if (!result.canceled && result.assets[0]) {
-      setDraft((prev) => ({ ...prev, photoUri: result.assets[0].uri }));
+      const asset = result.assets[0];
+      const mime = asset.mimeType || 'image/jpeg';
+      const dataUri = asset.base64
+        ? `data:${mime};base64,${asset.base64}`
+        : asset.uri;
+      setDraft((prev) => ({ ...prev, photoUri: dataUri }));
     }
   };
 
@@ -206,10 +220,16 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               onPress={openEditModal}
               activeOpacity={0.85}
             >
-              {profile.photoUri ? (
+              {profile.photoUri &&
+              !imgError &&
+              (Platform.OS !== 'web' ||
+                profile.photoUri.startsWith('http') ||
+                profile.photoUri.startsWith('data:')) ? (
                 <Image
                   source={{ uri: profile.photoUri }}
                   style={styles.portraitImg}
+                  resizeMode="cover"
+                  onError={() => setImgError(true)}
                 />
               ) : (
                 <View style={styles.portraitFallback}>
