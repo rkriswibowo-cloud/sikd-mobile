@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,11 +11,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../core/components/Card';
 import { StatusBadge } from '../core/components/StatusBadge';
+import { AuthProvider, useAuth } from '../core/authStore';
 import { moduleRegistry } from '../core/moduleRegistry';
 import { colors, radius, spacing } from '../core/theme';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
 import { DashboardScreen } from './DashboardScreen';
+import { LoginScreen } from './LoginScreen';
 import { ProfileScreen } from './ProfileScreen';
 
 registerModules();
@@ -44,10 +47,30 @@ const upcomingModules = [
   },
 ];
 
-export function AppShell() {
+function AppShellContent() {
+  const { user, isDemoMode, isAuthLoading } = useAuth();
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
+
+  if (isAuthLoading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ActivityIndicator size="large" color={colors.secondary} />
+      </View>
+    );
+  }
+
+  if (!user && !isDemoMode) {
+    return <LoginScreen />;
+  }
 
   const activeModule = activeRoute
     ? moduleRegistry.getById(activeRoute.moduleId)
@@ -227,6 +250,14 @@ export function AppShell() {
       </View>
       </SafeAreaView>
     </VisiMisiProvider>
+  );
+}
+
+export function AppShell() {
+  return (
+    <AuthProvider>
+      <AppShellContent />
+    </AuthProvider>
   );
 }
 

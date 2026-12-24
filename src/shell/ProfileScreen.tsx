@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { useAuth } from '../core/authStore';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
 import { useVisiMisi } from '../core/visiMisiStore';
@@ -62,6 +63,7 @@ function getInitials(name: string): string {
 }
 
 export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
+  const { user, isDemoMode, logout } = useAuth();
   const { visiMisi, updateVisiMisi } = useVisiMisi();
   const [profile, setProfile] = useState<DeanProfile>(defaultProfile);
   const [sectionTab, setSectionTab] = useState<ProfileSectionTab>('tentang');
@@ -389,6 +391,35 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
             </Text>
           </View>
           <Ionicons name="arrow-forward" size={18} color={colors.primary} />
+        </TouchableOpacity>
+
+        {/* Logout Button */}
+        <TouchableOpacity
+          style={[
+            styles.ctaButton,
+            { backgroundColor: colors.dangerBg, marginTop: spacing.sm },
+          ]}
+          onPress={() => {
+            Alert.alert(
+              'Keluar Akun',
+              isDemoMode
+                ? 'Keluar dari Mode Preview dan kembali ke halaman Login?'
+                : `Keluar dari akun ${user?.email ?? 'Anda'}?`,
+              [
+                { text: 'Batal', style: 'cancel' },
+                { text: 'Keluar', style: 'destructive', onPress: () => logout() },
+              ]
+            );
+          }}
+          activeOpacity={0.85}
+        >
+          <View style={styles.ctaLeft}>
+            <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+            <Text style={[styles.ctaText, { color: colors.danger }]}>
+              Keluar Akun
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward" size={18} color={colors.danger} />
         </TouchableOpacity>
       </ScrollView>
 

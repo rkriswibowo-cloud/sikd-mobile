@@ -1,30 +1,30 @@
 export const colors = {
-  primary: '#163C4B', // Deep executive teal-slate
-  primaryDark: '#0F2B36',
-  primaryBright: '#1E5266',
-  primaryLight: '#E8F1F4',
-  primaryMuted: '#3B6E82',
-  secondary: '#F5A642', // Warm amber accent
-  secondaryLight: '#FFF4E5',
-  peach: '#FCE9D4', // Soft peach bento surface
-  peachBorder: '#F7D7B5',
-  accentGold: '#F5A642',
-  accentGoldBg: '#FEF3C7',
-  background: '#F7F8FA',
+  primary: '#0D2149', // Deep Blue Navy
+  primaryDark: '#081633',
+  primaryBright: '#183B7A',
+  primaryLight: '#EBF1FA',
+  primaryMuted: '#3E6099',
+  secondary: '#FF6B00', // Royal King Orange
+  secondaryLight: '#FFF2E6',
+  peach: '#FFEAD6', // Soft warm orange tint for bento cards
+  peachBorder: '#FFD2A8',
+  accentGold: '#FF6B00',
+  accentGoldBg: '#FFF2E6',
+  background: '#F4F6FA',
   surface: '#FFFFFF',
   surfaceMuted: '#F8FAFC',
-  border: '#E5E7EB',
-  textPrimary: '#163C4B',
-  textSecondary: '#526570',
-  textMuted: '#8B9BA5',
+  border: '#E2E8F0',
+  textPrimary: '#0D2149',
+  textSecondary: '#4A5B78',
+  textMuted: '#8B99B0',
   success: '#047857',
   successBg: '#D1FAE5',
-  warning: '#B45309',
-  warningBg: '#FEF3C7',
+  warning: '#C2410C',
+  warningBg: '#FFEDD5',
   danger: '#B91C1C',
   dangerBg: '#FEE2E2',
-  info: '#163C4B',
-  infoBg: '#E8F1F4',
+  info: '#0D2149',
+  infoBg: '#EBF1FA',
 } as const;
 
 export const spacing = {
