@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,6 +52,9 @@ const upcomingModules = [
 
 function AppShellContent() {
   const { user, isAuthLoading } = useAuth();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
@@ -139,117 +143,157 @@ function AppShellContent() {
   const isModulesActive = !activeRoute && shellTab === 'modules';
   const isProfileActive = !activeRoute && shellTab === 'profile';
 
+  const navItems = [
+    {
+      key: 'home',
+      label: 'Beranda',
+      iconActive: 'grid' as const,
+      iconInactive: 'grid-outline' as const,
+      active: isHomeActive,
+      onPress: () => switchShellTab('home'),
+    },
+    {
+      key: 'rapat',
+      label: 'Rapat',
+      iconActive: 'calendar' as const,
+      iconInactive: 'calendar-outline' as const,
+      active: isInsideRapat,
+      onPress: () => openModule('manajemen-rapat'),
+    },
+    {
+      key: 'modules',
+      label: 'Modul',
+      iconActive: 'layers' as const,
+      iconInactive: 'layers-outline' as const,
+      active: isModulesActive,
+      onPress: () => switchShellTab('modules'),
+    },
+    {
+      key: 'profile',
+      label: 'Profil',
+      iconActive: 'person' as const,
+      iconInactive: 'person-outline' as const,
+      active: isProfileActive,
+      onPress: () => switchShellTab('profile'),
+    },
+  ];
+
   return (
     <VisiMisiProvider>
       <SafeAreaView
         style={styles.safeArea}
         edges={['top', 'bottom', 'left', 'right']}
       >
-      <View style={styles.shellBody}>
-        <View style={styles.shellContent}>
-          {ActiveComponent && activeRoute ? (
-            <ActiveComponent
-              initialSubMenuId={activeRoute.subMenuId}
-              onNavigateBack={() => switchShellTab('home')}
-            />
-          ) : shellTab === 'home' ? (
-            <DashboardScreen
-              modules={enabledModules}
-              onOpenModule={openModule}
-              onOpenModulesCatalog={() => switchShellTab('modules')}
-            />
-          ) : shellTab === 'modules' ? (
-            renderModulesTab()
-          ) : (
-            <ProfileScreen activeModulesCount={enabledModules.length} />
-          )}
-        </View>
+        <View style={[styles.shellBody, isDesktop && styles.shellBodyDesktop]}>
+          {/* Desktop Left Sidebar */}
+          {isDesktop ? (
+            <View style={styles.sidebar}>
+              <View style={styles.sidebarBrand}>
+                <View style={styles.brandIcon}>
+                  <Ionicons name="school" size={20} color="#fff" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.brandTitle}>SIKD Portal</Text>
+                  <Text style={styles.brandSub}>Universitas Anwar Medika</Text>
+                </View>
+              </View>
 
-        {/* Floating Dock-Style Navigation */}
-        <View style={styles.dockWrapper}>
-          <View style={styles.dockBar}>
-            <TouchableOpacity
-              style={[styles.dockTab, isHomeActive && styles.dockTabActive]}
-              onPress={() => switchShellTab('home')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={isHomeActive ? 'grid' : 'grid-outline'}
-                size={20}
-                color={isHomeActive ? '#FFFFFF' : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.dockLabel,
-                  isHomeActive && styles.dockLabelActive,
-                ]}
-              >
-                Beranda
-              </Text>
-            </TouchableOpacity>
+              <View style={styles.sidebarNav}>
+                {navItems.map((item) => (
+                  <TouchableOpacity
+                    key={item.key}
+                    style={[
+                      styles.sidebarItem,
+                      item.active && styles.sidebarItemActive,
+                    ]}
+                    onPress={item.onPress}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={item.active ? item.iconActive : item.iconInactive}
+                      size={19}
+                      color={item.active ? '#FFFFFF' : '#94A3B8'}
+                    />
+                    <Text
+                      style={[
+                        styles.sidebarLabel,
+                        item.active && styles.sidebarLabelActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
-            <TouchableOpacity
-              style={[styles.dockTab, isInsideRapat && styles.dockTabActive]}
-              onPress={() => openModule('manajemen-rapat')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={isInsideRapat ? 'calendar' : 'calendar-outline'}
-                size={20}
-                color={isInsideRapat ? '#FFFFFF' : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.dockLabel,
-                  isInsideRapat && styles.dockLabelActive,
-                ]}
-              >
-                Rapat
-              </Text>
-            </TouchableOpacity>
+              <View style={styles.sidebarFooter}>
+                <View style={styles.syncDot} />
+                <Text style={styles.sidebarUser} numberOfLines={1}>
+                  {user.email}
+                </Text>
+              </View>
+            </View>
+          ) : null}
 
-            <TouchableOpacity
-              style={[styles.dockTab, isModulesActive && styles.dockTabActive]}
-              onPress={() => switchShellTab('modules')}
-              activeOpacity={0.8}
+          <View style={styles.mainColumn}>
+            <View
+              style={[
+                styles.shellContent,
+                isDesktop && styles.shellContentDesktop,
+              ]}
             >
-              <Ionicons
-                name={isModulesActive ? 'layers' : 'layers-outline'}
-                size={20}
-                color={isModulesActive ? '#FFFFFF' : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.dockLabel,
-                  isModulesActive && styles.dockLabelActive,
-                ]}
-              >
-                Modul
-              </Text>
-            </TouchableOpacity>
+              {ActiveComponent && activeRoute ? (
+                <ActiveComponent
+                  initialSubMenuId={activeRoute.subMenuId}
+                  onNavigateBack={() => switchShellTab('home')}
+                />
+              ) : shellTab === 'home' ? (
+                <DashboardScreen
+                  modules={enabledModules}
+                  onOpenModule={openModule}
+                  onOpenModulesCatalog={() => switchShellTab('modules')}
+                />
+              ) : shellTab === 'modules' ? (
+                renderModulesTab()
+              ) : (
+                <ProfileScreen activeModulesCount={enabledModules.length} />
+              )}
+            </View>
 
-            <TouchableOpacity
-              style={[styles.dockTab, isProfileActive && styles.dockTabActive]}
-              onPress={() => switchShellTab('profile')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={isProfileActive ? 'person' : 'person-outline'}
-                size={20}
-                color={isProfileActive ? '#FFFFFF' : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.dockLabel,
-                  isProfileActive && styles.dockLabelActive,
-                ]}
-              >
-                Profil
-              </Text>
-            </TouchableOpacity>
+            {/* Mobile Floating Dock-Style Navigation */}
+            {!isDesktop ? (
+              <View style={styles.dockWrapper}>
+                <View style={styles.dockBar}>
+                  {navItems.map((item) => (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={[
+                        styles.dockTab,
+                        item.active && styles.dockTabActive,
+                      ]}
+                      onPress={item.onPress}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons
+                        name={item.active ? item.iconActive : item.iconInactive}
+                        size={20}
+                        color={item.active ? '#FFFFFF' : colors.textMuted}
+                      />
+                      <Text
+                        style={[
+                          styles.dockLabel,
+                          item.active && styles.dockLabelActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
-      </View>
       </SafeAreaView>
     </VisiMisiProvider>
   );
@@ -275,8 +319,95 @@ const styles = StyleSheet.create({
   shellBody: {
     flex: 1,
   },
+  shellBodyDesktop: {
+    flexDirection: 'row',
+  },
+  sidebar: {
+    width: 248,
+    backgroundColor: colors.primary,
+    padding: spacing.lg,
+    justifyContent: 'space-between',
+  },
+  sidebarBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingBottom: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.12)',
+  },
+  brandIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  brandSub: {
+    fontSize: 11,
+    color: '#CBD5E1',
+  },
+  sidebarNav: {
+    flex: 1,
+    paddingTop: spacing.lg,
+    gap: spacing.xs,
+  },
+  sidebarItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderRadius: radius.sm,
+  },
+  sidebarItemActive: {
+    backgroundColor: colors.secondary,
+  },
+  sidebarLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#CBD5E1',
+  },
+  sidebarLabelActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  sidebarFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+  },
+  syncDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#34D399',
+  },
+  sidebarUser: {
+    flex: 1,
+    fontSize: 11,
+    color: '#CBD5E1',
+    fontWeight: '600',
+  },
+  mainColumn: {
+    flex: 1,
+  },
   shellContent: {
     flex: 1,
+  },
+  shellContentDesktop: {
+    maxWidth: 1060,
+    width: '100%',
+    alignSelf: 'center',
   },
   dockWrapper: {
     paddingHorizontal: spacing.lg,

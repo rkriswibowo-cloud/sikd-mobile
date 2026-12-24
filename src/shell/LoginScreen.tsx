@@ -219,6 +219,9 @@ const styles = StyleSheet.create({
   headerWrap: {
     alignItems: 'center',
     gap: 4,
+    maxWidth: 440,
+    width: '100%',
+    alignSelf: 'center',
   },
   topTitle: {
     fontSize: 30,
@@ -238,6 +241,9 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 24,
     gap: spacing.md,
+    maxWidth: 440,
+    width: '100%',
+    alignSelf: 'center',
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 12 },

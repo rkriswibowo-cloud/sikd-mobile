@@ -19,7 +19,11 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/favicon.png"
+    },
+    "experiments": {
+      "baseUrl": "/sikd-mobile"
     },
     "runtimeVersion": {
       "policy": "appVersion"
