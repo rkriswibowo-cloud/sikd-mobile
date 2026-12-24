@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -254,8 +255,12 @@ function AppShellContent() {
           {isWebDesktop ? (
             <View style={styles.sidebar}>
               <View style={styles.sidebarBrand}>
-                <View style={styles.brandIcon}>
-                  <Ionicons name="school" size={20} color="#fff" />
+                <View style={[styles.brandIcon, { backgroundColor: '#FFFFFF' }]}>
+                  <Image
+                    source={require('../../assets/logo.png')}
+                    style={{ width: 28, height: 28 }}
+                    resizeMode="contain"
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.brandTitle}>SIKD Portal</Text>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -106,6 +107,28 @@ export function LoginScreen() {
         >
           {/* Top Centered Title */}
           <View style={styles.headerWrap}>
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 20,
+                backgroundColor: '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 8,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.18,
+                shadowRadius: 12,
+                elevation: 6,
+              }}
+            >
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: 48, height: 48 }}
+                resizeMode="contain"
+              />
+            </View>
             <Text style={styles.topTitle}>Login</Text>
             <Text style={styles.topSubtitle}>
               SIKD Mobile • Sistem Informasi Kinerja Dekan

@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../core/theme';
 
 const campusHeroImg = require('../../assets/campus-hero.png');
+const logoImg = require('../../assets/logo.png');
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface SplashScreenProps {
@@ -153,7 +154,11 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
               },
             ]}
           >
-            <Ionicons name="school" size={44} color="#FFFFFF" />
+            <Image
+              source={logoImg}
+              style={{ width: 64, height: 64 }}
+              resizeMode="contain"
+            />
           </Animated.View>
         </View>
 
@@ -267,7 +272,7 @@ const styles = StyleSheet.create({
     width: 94,
     height: 94,
     borderRadius: 28,
-    backgroundColor: colors.secondary,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.secondary,
