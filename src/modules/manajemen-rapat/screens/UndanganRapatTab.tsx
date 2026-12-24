@@ -886,6 +886,40 @@ export function UndanganRapatTab() {
                           </Text>
                           <Text style={styles.detailText}>{note.ringkasan}</Text>
 
+                          {note.tabelNotulensi && note.tabelNotulensi.length > 0 ? (
+                            <View style={{ gap: 6, marginTop: 4 }}>
+                              <Text style={styles.detailSubHeading}>
+                                Tabel Agenda, Pembahasan, Tindak Lanjut & PIC:
+                              </Text>
+                              {note.tabelNotulensi.map((row, idx) => (
+                                <View
+                                  key={row.id}
+                                  style={{
+                                    backgroundColor: colors.surface,
+                                    borderRadius: radius.sm,
+                                    padding: spacing.sm,
+                                    borderWidth: 1,
+                                    borderColor: colors.border,
+                                    gap: 3,
+                                  }}
+                                >
+                                  <Text style={styles.detailItemTitle}>
+                                    {idx + 1}. {row.agenda}
+                                  </Text>
+                                  <Text style={styles.detailText}>
+                                    Pembahasan: {row.pembahasan}
+                                  </Text>
+                                  <Text style={styles.detailText}>
+                                    Rencana Tindak Lanjut: {row.rencanaTindakLanjut}
+                                  </Text>
+                                  <Text style={styles.detailMeta}>
+                                    PIC: {row.pic}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          ) : null}
+
                           {note.keputusan.length > 0 ? (
                             <View style={{ gap: 4, marginTop: 4 }}>
                               <Text style={styles.detailSubHeading}>

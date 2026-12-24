@@ -17,6 +17,7 @@ import type {
   MeetingMinutes,
   MeetingPhoto,
   MeetingStatus,
+  NotulensiRow,
 } from './types';
 
 const COLLECTIONS = {
@@ -68,6 +69,13 @@ interface ManajemenRapatContextValue {
     ringkasan: string,
     keputusanBaru?: string
   ) => void;
+  addNotulensiRow: (meetingId: string, row: Omit<NotulensiRow, 'id'>) => void;
+  updateNotulensiRow: (
+    minutesId: string,
+    rowId: string,
+    patch: Partial<Omit<NotulensiRow, 'id'>>
+  ) => void;
+  deleteNotulensiRow: (minutesId: string, rowId: string) => void;
 }
 
 const initialInvitations: MeetingInvitation[] = [
@@ -213,6 +221,24 @@ const initialMinutes: MeetingMinutes[] = [
         tugas: 'Sosialisasi pedoman konversi MBKM ke seluruh Kaprodi',
         penanggungJawab: 'Wakil Dekan I',
         tenggat: '05 Jan 2027',
+        selesai: false,
+      },
+    ],
+    tabelNotulensi: [
+      {
+        id: 'row-1',
+        agenda: 'Review RPS Berbasis OBE',
+        pembahasan: 'Penyelarasan CPL dan CPMK seluruh prodi untuk semester genap.',
+        rencanaTindakLanjut: 'Finalisasi & unggah RPS terbaru sebelum 10 Jan 2027.',
+        pic: 'Tim Penjaminan Mutu & Kaprodi',
+        selesai: true,
+      },
+      {
+        id: 'row-2',
+        agenda: 'Konversi SKS Program MBKM',
+        pembahasan: 'Standarisasi konversi 20 SKS untuk magang industri & riset.',
+        rencanaTindakLanjut: 'Sosialisasi pedoman konversi ke seluruh Kaprodi.',
+        pic: 'Dr. Siti Rahmawati (WD I)',
         selesai: false,
       },
     ],
@@ -564,6 +590,88 @@ export function ManajemenRapatProvider({
     }
   };
 
+  const addNotulensiRow = (
+    meetingId: string,
+    row: Omit<NotulensiRow, 'id'>
+  ) => {
+    const newRow: NotulensiRow = { ...row, id: `row-${Date.now()}` };
+    const existing = minutes.find((m) => m.meetingId === meetingId);
+    if (existing) {
+      const nextRows = [...(existing.tabelNotulensi ?? []), newRow];
+      setMinutes((prev) =>
+        prev.map((m) =>
+          m.meetingId === meetingId
+            ? { ...m, tabelNotulensi: nextRows, updatedAt: 'Baru saja' }
+            : m
+        )
+      );
+      if (isFirebaseConfigured && db) {
+        updateDoc(doc(db, COLLECTIONS.minutes, existing.id), {
+          tabelNotulensi: nextRows,
+          updatedAt: 'Baru saja',
+        }).catch((err) => setSyncError(err.message));
+      }
+      return;
+    }
+
+    const id = `not-${Date.now()}`;
+    const payload: Omit<MeetingMinutes, 'id'> = {
+      meetingId,
+      notulis: 'Sekretariat Dekanat',
+      ringkasan: row.pembahasan || row.agenda,
+      keputusan: [],
+      tindakLanjut: [],
+      tabelNotulensi: [newRow],
+      updatedAt: 'Baru saja',
+    };
+    setMinutes((prev) => [{ ...payload, id }, ...prev]);
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, COLLECTIONS.minutes, id), payload).catch((err) =>
+        setSyncError(err.message)
+      );
+    }
+  };
+
+  const updateNotulensiRow = (
+    minutesId: string,
+    rowId: string,
+    patch: Partial<Omit<NotulensiRow, 'id'>>
+  ) => {
+    let nextRows: NotulensiRow[] | null = null;
+    setMinutes((prev) =>
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        nextRows = (m.tabelNotulensi ?? []).map((r) =>
+          r.id === rowId ? { ...r, ...patch } : r
+        );
+        return { ...m, tabelNotulensi: nextRows, updatedAt: 'Baru saja' };
+      })
+    );
+    if (isFirebaseConfigured && db && nextRows) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tabelNotulensi: nextRows,
+        updatedAt: 'Baru saja',
+      }).catch((err) => setSyncError(err.message));
+    }
+  };
+
+  const deleteNotulensiRow = (minutesId: string, rowId: string) => {
+    let nextRows: NotulensiRow[] | null = null;
+    setMinutes((prev) =>
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        nextRows = (m.tabelNotulensi ?? []).filter((r) => r.id !== rowId);
+        return { ...m, tabelNotulensi: nextRows, updatedAt: 'Baru saja' };
+      })
+    );
+    if (isFirebaseConfigured && db && nextRows) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tabelNotulensi: nextRows,
+        updatedAt: 'Baru saja',
+      }).catch((err) => setSyncError(err.message));
+    }
+  };
+
   return (
     <ManajemenRapatContext.Provider
       value={{
@@ -586,6 +694,9 @@ export function ManajemenRapatProvider({
         deletePhoto,
         toggleActionItem,
         saveMinutesSummary,
+        addNotulensiRow,
+        updateNotulensiRow,
+        deleteNotulensiRow,
       }}
     >
       {children}

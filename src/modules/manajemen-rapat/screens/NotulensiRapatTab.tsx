@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,22 +11,44 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../../core/components/Card';
+import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
+import { useToast } from '../../../core/toastStore';
 import { useManajemenRapat } from '../store';
+import type { NotulensiRow } from '../types';
 
 export function NotulensiRapatTab() {
-  const { invitations, minutes, toggleActionItem, saveMinutesSummary } =
-    useManajemenRapat();
+  const { confirm } = useConfirm();
+  const { showToast } = useToast();
+  const {
+    invitations,
+    minutes,
+    toggleActionItem,
+    saveMinutesSummary,
+    addNotulensiRow,
+    updateNotulensiRow,
+    deleteNotulensiRow,
+  } = useManajemenRapat();
+
   const [selectedMeetingId, setSelectedMeetingId] = useState(
     invitations.find((i) => i.id === 'rapat-2')?.id ?? invitations[0]?.id ?? ''
   );
 
   const currentMinutes = minutes.find((m) => m.meetingId === selectedMeetingId);
+  const tableRows = currentMinutes?.tabelNotulensi ?? [];
 
   const [editing, setEditing] = useState(false);
   const [notulis, setNotulis] = useState('');
   const [ringkasan, setRingkasan] = useState('');
   const [keputusanBaru, setKeputusanBaru] = useState('');
+
+  // Modal Create / Edit baris Tabel Notulensi
+  const [rowModalVisible, setRowModalVisible] = useState(false);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [rowAgenda, setRowAgenda] = useState('');
+  const [rowPembahasan, setRowPembahasan] = useState('');
+  const [rowRencana, setRowRencana] = useState('');
+  const [rowPic, setRowPic] = useState('');
 
   useEffect(() => {
     setNotulis(currentMinutes?.notulis ?? '');
@@ -43,146 +67,371 @@ export function NotulensiRapatTab() {
     );
     setKeputusanBaru('');
     setEditing(false);
+    showToast('Ringkasan notulensi berhasil disimpan.', 'success');
+  };
+
+  const openAddRowModal = () => {
+    setEditingRowId(null);
+    setRowAgenda('');
+    setRowPembahasan('');
+    setRowRencana('');
+    setRowPic('');
+    setRowModalVisible(true);
+  };
+
+  const openEditRowModal = (row: NotulensiRow) => {
+    setEditingRowId(row.id);
+    setRowAgenda(row.agenda);
+    setRowPembahasan(row.pembahasan);
+    setRowRencana(row.rencanaTindakLanjut);
+    setRowPic(row.pic);
+    setRowModalVisible(true);
+  };
+
+  const handleSaveRow = () => {
+    if (!rowAgenda.trim() || !rowPembahasan.trim()) {
+      Alert.alert('Validasi', 'Agenda dan Pembahasan wajib diisi.');
+      return;
+    }
+
+    const payload = {
+      agenda: rowAgenda.trim(),
+      pembahasan: rowPembahasan.trim(),
+      rencanaTindakLanjut: rowRencana.trim() || '-',
+      pic: rowPic.trim() || 'Sekretariat Dekanat',
+    };
+
+    if (editingRowId && currentMinutes) {
+      updateNotulensiRow(currentMinutes.id, editingRowId, payload);
+      showToast('Baris notulensi berhasil diperbarui.', 'success');
+    } else if (selectedMeetingId) {
+      addNotulensiRow(selectedMeetingId, { ...payload, selesai: false });
+      showToast('Baris notulensi berhasil ditambahkan.', 'success');
+    }
+
+    setRowModalVisible(false);
+  };
+
+  const confirmDeleteRow = (row: NotulensiRow) => {
+    if (!currentMinutes) return;
+    confirm({
+      title: 'Hapus Baris Notulensi?',
+      message: `Agenda "${row.agenda}" akan dihapus dari tabel notulensi.`,
+      confirmLabel: 'Ya, Hapus',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'trash-outline',
+      onConfirm: () => {
+        deleteNotulensiRow(currentMinutes.id, row.id);
+        showToast('Baris notulensi dihapus.', 'info');
+      },
+    });
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.sectionLabel}>Pilih Rapat</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.meetingPills}
-      >
-        {invitations.map((inv) => {
-          const active = inv.id === selectedMeetingId;
-          return (
-            <TouchableOpacity
-              key={inv.id}
-              onPress={() => setSelectedMeetingId(inv.id)}
-              style={[styles.pill, active && styles.pillActive]}
-            >
-              <Text
-                style={[styles.pillText, active && styles.pillTextActive]}
-                numberOfLines={1}
-              >
-                {inv.judul}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      {editing || !currentMinutes ? (
-        <Card style={styles.formCard}>
-          <Text style={styles.cardTitle}>
-            {currentMinutes ? 'Perbarui Notulensi Rapat' : 'Buat Notulensi Rapat'}
-          </Text>
-          <TextInput
-            placeholder="Nama Notulis"
-            value={notulis}
-            onChangeText={setNotulis}
-            style={styles.input}
-          />
-          <TextInput
-            placeholder="Ringkasan Pembahasan Rapat *"
-            value={ringkasan}
-            onChangeText={setRingkasan}
-            multiline
-            numberOfLines={4}
-            style={[styles.input, styles.textArea]}
-          />
-          <TextInput
-            placeholder="Tambah Poin Keputusan Rapat (opsional)"
-            value={keputusanBaru}
-            onChangeText={setKeputusanBaru}
-            style={styles.input}
-          />
-          <View style={styles.btnRow}>
-            {currentMinutes ? (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.sectionLabel}>Pilih Rapat</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.meetingPills}
+        >
+          {invitations.map((inv) => {
+            const active = inv.id === selectedMeetingId;
+            return (
               <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setEditing(false)}
+                key={inv.id}
+                onPress={() => setSelectedMeetingId(inv.id)}
+                style={[styles.pill, active && styles.pillActive]}
               >
-                <Text style={styles.cancelBtnText}>Batal</Text>
+                <Text
+                  style={[styles.pillText, active && styles.pillTextActive]}
+                  numberOfLines={1}
+                >
+                  {inv.judul}
+                </Text>
               </TouchableOpacity>
-            ) : null}
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-              <Text style={styles.saveBtnText}>Simpan Notulensi</Text>
+            );
+          })}
+        </ScrollView>
+
+        {/* Tabel Notulensi Rapat: Agenda, Pembahasan, Rencana Tindak Lanjut, PIC */}
+        <Card style={styles.tableCard}>
+          <View style={styles.headerRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>Tabel Notulensi Rapat</Text>
+              <Text style={styles.metaText}>
+                Agenda, Pembahasan, Rencana Tindak Lanjut & PIC
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.addRowBtn} onPress={openAddRowModal}>
+              <Ionicons name="add" size={16} color="#fff" />
+              <Text style={styles.addRowBtnText}>Tambah</Text>
             </TouchableOpacity>
           </View>
-        </Card>
-      ) : (
-        <>
-          <Card style={styles.card}>
-            <View style={styles.headerRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>Ringkasan Pembahasan</Text>
-                <Text style={styles.metaText}>
-                  Notulis: {currentMinutes.notulis} • Diperbarui{' '}
-                  {currentMinutes.updatedAt}
-                </Text>
+
+          {tableRows.length === 0 ? (
+            <Text style={styles.emptyText}>
+              Belum ada baris notulensi. Ketuk "+ Tambah" untuk mengisi agenda,
+              pembahasan, rencana tindak lanjut, dan PIC.
+            </Text>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View style={styles.tableWrap}>
+                {/* Table Header */}
+                <View style={[styles.tableRow, styles.tableHeader]}>
+                  <Text style={[styles.th, styles.colNo]}>No</Text>
+                  <Text style={[styles.th, styles.colAgenda]}>Agenda</Text>
+                  <Text style={[styles.th, styles.colPembahasan]}>
+                    Pembahasan
+                  </Text>
+                  <Text style={[styles.th, styles.colRtl]}>
+                    Rencana Tindak Lanjut
+                  </Text>
+                  <Text style={[styles.th, styles.colPic]}>PIC</Text>
+                  <Text style={[styles.th, styles.colAksi]}>Aksi</Text>
+                </View>
+
+                {/* Table Rows */}
+                {tableRows.map((row, idx) => (
+                  <View
+                    key={row.id}
+                    style={[
+                      styles.tableRow,
+                      idx % 2 === 1 && styles.tableRowAlt,
+                    ]}
+                  >
+                    <Text style={[styles.td, styles.colNo]}>{idx + 1}</Text>
+                    <Text style={[styles.td, styles.colAgenda, styles.tdBold]}>
+                      {row.agenda}
+                    </Text>
+                    <Text style={[styles.td, styles.colPembahasan]}>
+                      {row.pembahasan}
+                    </Text>
+                    <Text style={[styles.td, styles.colRtl]}>
+                      {row.rencanaTindakLanjut}
+                    </Text>
+                    <View style={[styles.colPic, { justifyContent: 'center' }]}>
+                      <View style={styles.picBadge}>
+                        <Text style={styles.picBadgeText}>{row.pic}</Text>
+                      </View>
+                    </View>
+                    <View style={[styles.colAksi, styles.aksiCell]}>
+                      {currentMinutes ? (
+                        <TouchableOpacity
+                          onPress={() =>
+                            updateNotulensiRow(currentMinutes.id, row.id, {
+                              selesai: !row.selesai,
+                            })
+                          }
+                        >
+                          <Ionicons
+                            name={row.selesai ? 'checkbox' : 'square-outline'}
+                            size={18}
+                            color={
+                              row.selesai ? colors.success : colors.textMuted
+                            }
+                          />
+                        </TouchableOpacity>
+                      ) : null}
+                      <TouchableOpacity onPress={() => openEditRowModal(row)}>
+                        <Ionicons
+                          name="create-outline"
+                          size={18}
+                          color={colors.primary}
+                        />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => confirmDeleteRow(row)}>
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={colors.danger}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
               </View>
-              <TouchableOpacity
-                style={styles.editBtn}
-                onPress={() => setEditing(true)}
-              >
-                <Ionicons name="create-outline" size={16} color={colors.primary} />
-                <Text style={styles.editBtnText}>Edit</Text>
+            </ScrollView>
+          )}
+        </Card>
+
+        {editing || !currentMinutes ? (
+          <Card style={styles.formCard}>
+            <Text style={styles.cardTitle}>
+              {currentMinutes
+                ? 'Perbarui Ringkasan Notulensi'
+                : 'Buat Ringkasan Notulensi'}
+            </Text>
+            <TextInput
+              placeholder="Nama Notulis"
+              value={notulis}
+              onChangeText={setNotulis}
+              style={styles.input}
+            />
+            <TextInput
+              placeholder="Ringkasan Pembahasan Rapat *"
+              value={ringkasan}
+              onChangeText={setRingkasan}
+              multiline
+              numberOfLines={4}
+              style={[styles.input, styles.textArea]}
+            />
+            <TextInput
+              placeholder="Tambah Poin Keputusan Rapat (opsional)"
+              value={keputusanBaru}
+              onChangeText={setKeputusanBaru}
+              style={styles.input}
+            />
+            <View style={styles.btnRow}>
+              {currentMinutes ? (
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={() => setEditing(false)}
+                >
+                  <Text style={styles.cancelBtnText}>Batal</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
+                <Text style={styles.saveBtnText}>Simpan Notulensi</Text>
               </TouchableOpacity>
             </View>
-            <Text style={styles.bodyText}>{currentMinutes.ringkasan}</Text>
           </Card>
-
-          <Card style={styles.card}>
-            <Text style={styles.cardTitle}>Keputusan Rapat</Text>
-            {currentMinutes.keputusan.length === 0 ? (
-              <Text style={styles.emptyText}>Belum ada keputusan tercatat.</Text>
-            ) : (
-              currentMinutes.keputusan.map((item, idx) => (
-                <View key={`${idx}-${item}`} style={styles.bulletRow}>
-                  <Text style={styles.bulletNum}>{idx + 1}.</Text>
-                  <Text style={styles.bulletText}>{item}</Text>
+        ) : (
+          <>
+            <Card style={styles.card}>
+              <View style={styles.headerRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>Ringkasan Pembahasan</Text>
+                  <Text style={styles.metaText}>
+                    Notulis: {currentMinutes.notulis} • Diperbarui{' '}
+                    {currentMinutes.updatedAt}
+                  </Text>
                 </View>
-              ))
-            )}
-          </Card>
-
-          <Card style={styles.card}>
-            <Text style={styles.cardTitle}>Tindak Lanjut (Action Items)</Text>
-            {currentMinutes.tindakLanjut.length === 0 ? (
-              <Text style={styles.emptyText}>Belum ada tindak lanjut.</Text>
-            ) : (
-              currentMinutes.tindakLanjut.map((act) => (
                 <TouchableOpacity
-                  key={act.id}
-                  style={styles.actionItem}
-                  onPress={() => toggleActionItem(currentMinutes.id, act.id)}
+                  style={styles.editBtn}
+                  onPress={() => setEditing(true)}
                 >
                   <Ionicons
-                    name={act.selesai ? 'checkbox' : 'square-outline'}
-                    size={20}
-                    color={act.selesai ? colors.success : colors.textMuted}
+                    name="create-outline"
+                    size={16}
+                    color={colors.primary}
                   />
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={[
-                        styles.actionTitle,
-                        act.selesai && styles.actionDone,
-                      ]}
-                    >
-                      {act.tugas}
-                    </Text>
-                    <Text style={styles.actionMeta}>
-                      PIC: {act.penanggungJawab} • Tenggat: {act.tenggat}
-                    </Text>
-                  </View>
+                  <Text style={styles.editBtnText}>Edit</Text>
                 </TouchableOpacity>
-              ))
-            )}
-          </Card>
-        </>
-      )}
-    </ScrollView>
+              </View>
+              <Text style={styles.bodyText}>{currentMinutes.ringkasan}</Text>
+            </Card>
+
+            <Card style={styles.card}>
+              <Text style={styles.cardTitle}>Keputusan Rapat</Text>
+              {currentMinutes.keputusan.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  Belum ada keputusan tercatat.
+                </Text>
+              ) : (
+                currentMinutes.keputusan.map((item, idx) => (
+                  <View key={`${idx}-${item}`} style={styles.bulletRow}>
+                    <Text style={styles.bulletNum}>{idx + 1}.</Text>
+                    <Text style={styles.bulletText}>{item}</Text>
+                  </View>
+                ))
+              )}
+            </Card>
+
+            <Card style={styles.card}>
+              <Text style={styles.cardTitle}>Tindak Lanjut (Action Items)</Text>
+              {currentMinutes.tindakLanjut.length === 0 ? (
+                <Text style={styles.emptyText}>Belum ada tindak lanjut.</Text>
+              ) : (
+                currentMinutes.tindakLanjut.map((act) => (
+                  <TouchableOpacity
+                    key={act.id}
+                    style={styles.actionItem}
+                    onPress={() => toggleActionItem(currentMinutes.id, act.id)}
+                  >
+                    <Ionicons
+                      name={act.selesai ? 'checkbox' : 'square-outline'}
+                      size={20}
+                      color={act.selesai ? colors.success : colors.textMuted}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.actionTitle,
+                          act.selesai && styles.actionDone,
+                        ]}
+                      >
+                        {act.tugas}
+                      </Text>
+                      <Text style={styles.actionMeta}>
+                        PIC: {act.penanggungJawab} • Tenggat: {act.tenggat}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))
+              )}
+            </Card>
+          </>
+        )}
+      </ScrollView>
+
+      {/* Modal Tambah / Edit Baris Tabel Notulensi */}
+      <Modal visible={rowModalVisible} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingRowId
+                  ? 'Edit Baris Notulensi'
+                  : 'Tambah Baris Notulensi'}
+              </Text>
+              <TouchableOpacity onPress={() => setRowModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.formGap}>
+              <TextInput
+                placeholder="Agenda Rapat *"
+                value={rowAgenda}
+                onChangeText={setRowAgenda}
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="Pembahasan *"
+                value={rowPembahasan}
+                onChangeText={setRowPembahasan}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+              <TextInput
+                placeholder="Rencana Tindak Lanjut"
+                value={rowRencana}
+                onChangeText={setRowRencana}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+              <TextInput
+                placeholder="PIC (Penanggung Jawab)"
+                value={rowPic}
+                onChangeText={setRowPic}
+                style={styles.input}
+              />
+
+              <TouchableOpacity style={styles.saveBtn} onPress={handleSaveRow}>
+                <Text style={styles.saveBtnText}>
+                  {editingRowId ? 'Simpan Perubahan' : 'Tambahkan ke Tabel'}
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -202,6 +451,80 @@ const styles = StyleSheet.create({
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   pillText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   pillTextActive: { color: '#fff' },
+  tableCard: { gap: spacing.sm },
+  addRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.secondary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radius.sm,
+  },
+  addRowBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  tableWrap: {
+    minWidth: 740,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  },
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tableRowAlt: {
+    backgroundColor: colors.surfaceMuted,
+  },
+  tableHeader: {
+    backgroundColor: colors.primary,
+  },
+  th: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+  },
+  td: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    lineHeight: 18,
+  },
+  tdBold: {
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  colNo: { width: 42, textAlign: 'center' },
+  colAgenda: { width: 150 },
+  colPembahasan: { width: 200 },
+  colRtl: { width: 190 },
+  colPic: { width: 130, paddingHorizontal: 8, paddingVertical: 8 },
+  colAksi: { width: 92 },
+  aksiCell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 6,
+  },
+  picBadge: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    alignSelf: 'flex-start',
+  },
+  picBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   card: { gap: spacing.sm },
   formCard: { gap: spacing.sm },
   headerRow: {
@@ -247,7 +570,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     backgroundColor: colors.background,
   },
-  textArea: { minHeight: 90, textAlignVertical: 'top' },
+  textArea: { minHeight: 80, textAlignVertical: 'top' },
   btnRow: { flexDirection: 'row', gap: spacing.sm },
   cancelBtn: {
     flex: 1,
@@ -260,10 +583,30 @@ const styles = StyleSheet.create({
   cancelBtnText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   saveBtn: {
     flex: 2,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: radius.sm,
     backgroundColor: colors.primary,
     alignItems: 'center',
   },
   saveBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(8, 22, 51, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.lg,
+    maxHeight: '85%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.primary },
+  formGap: { gap: spacing.sm, paddingBottom: 24 },
 });

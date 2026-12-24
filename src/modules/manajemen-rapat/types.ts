@@ -51,6 +51,15 @@ export interface ActionItem {
   selesai: boolean;
 }
 
+export interface NotulensiRow {
+  id: string;
+  agenda: string;
+  pembahasan: string;
+  rencanaTindakLanjut: string;
+  pic: string;
+  selesai?: boolean;
+}
+
 export interface MeetingMinutes {
   id: string;
   meetingId: string;
@@ -58,5 +67,6 @@ export interface MeetingMinutes {
   ringkasan: string;
   keputusan: string[];
   tindakLanjut: ActionItem[];
+  tabelNotulensi?: NotulensiRow[];
   updatedAt: string;
 }
