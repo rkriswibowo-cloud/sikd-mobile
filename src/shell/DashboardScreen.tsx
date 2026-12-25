@@ -345,10 +345,10 @@ export function DashboardScreen({
             >
               <View>
                 <Text style={styles.bentoTitleDark}>
-                  Modul Dekanat Lainnya (Renstra, Renop)
+                  Modul Dekanat Lainnya (Renop)
                 </Text>
                 <Text style={styles.bentoMetaDark}>
-                  {modules.length} modul aktif • +2 modul coming soon
+                  {modules.length} modul aktif • +1 modul coming soon
                 </Text>
               </View>
               <View style={styles.darkArrowRow}>

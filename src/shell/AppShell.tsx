@@ -40,11 +40,6 @@ type ShellTab = 'home' | 'modules' | 'profile';
 
 const upcomingModules = [
   {
-    title: 'Renstra Fakultas',
-    desc: 'Rencana strategis jangka menengah fakultas',
-    icon: 'compass-outline' as const,
-  },
-  {
     title: 'Renop Fakultas',
     desc: 'Rencana operasional tahunan dan target kinerja',
     icon: 'clipboard-outline' as const,
