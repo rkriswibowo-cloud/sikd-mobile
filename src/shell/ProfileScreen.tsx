@@ -18,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { useAuth } from '../core/authStore';
 import { useConfirm } from '../core/confirmStore';
+import { KeyboardModalWrapper } from '../core/components/KeyboardModalWrapper';
 import { db, isFirebaseConfigured } from '../core/firebase';
 import { colors, radius, spacing } from '../core/theme';
 import { useToast } from '../core/toastStore';
@@ -652,7 +653,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
 
       {/* Modal Edit Profil */}
       <Modal visible={editVisible} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Edit Profil Dekan</Text>
@@ -661,7 +662,10 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.formGap}>
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
               <TouchableOpacity
                 style={styles.photoPickerBtn}
                 onPress={handlePickPhoto}
@@ -757,12 +761,12 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
 
       {/* Modal Edit Visi & Misi Fakultas */}
       <Modal visible={visiModalVisible} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Edit Visi & Misi Fakultas</Text>
@@ -771,7 +775,10 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.formGap}>
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={styles.miniLabel}>PERIODE RENSTRA</Text>
               <TextInput
                 placeholder="mis. Renstra 2026–2030"
@@ -822,12 +829,12 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
 
       {/* Modal Konfirmasi Password Aktivasi Biometrik */}
       <Modal visible={bioModalVisible} animationType="fade" transparent>
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Aktifkan Login Biometrik</Text>
@@ -863,7 +870,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
     </View>
   );

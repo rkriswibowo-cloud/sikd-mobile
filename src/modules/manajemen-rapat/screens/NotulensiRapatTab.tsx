@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../../core/components/Card';
+import { KeyboardModalWrapper } from '../../../core/components/KeyboardModalWrapper';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
@@ -382,7 +383,7 @@ export function NotulensiRapatTab() {
 
       {/* Modal Tambah / Edit Baris Tabel Notulensi */}
       <Modal visible={rowModalVisible} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -395,7 +396,10 @@ export function NotulensiRapatTab() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.formGap}>
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
               <TextInput
                 placeholder="Agenda Rapat *"
                 placeholderTextColor={colors.textMuted}
@@ -436,7 +440,7 @@ export function NotulensiRapatTab() {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
     </View>
   );

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../core/components/Card';
+import { KeyboardModalWrapper } from '../../core/components/KeyboardModalWrapper';
 import { StatusBadge, type BadgeTone } from '../../core/components/StatusBadge';
 import { useConfirm } from '../../core/confirmStore';
 import type { ModuleScreenProps } from '../../core/moduleTypes';
@@ -467,7 +468,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
         transparent
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View
             style={[
               styles.modalSheet,
@@ -489,7 +490,10 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.formGap}>
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={styles.fieldLabel}>Unit / PIC</Text>
               <TextInput
                 value={unit}
@@ -622,7 +626,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
     </View>
   );

@@ -21,6 +21,7 @@ import {
   DatePickerField,
   TimeRangePickerField,
 } from '../../../core/components/DateTimePickerField';
+import { KeyboardModalWrapper } from '../../../core/components/KeyboardModalWrapper';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
@@ -558,7 +559,7 @@ export function UndanganRapatTab() {
 
       {/* Modal Create / Edit Undangan Rapat */}
       <Modal visible={modalVisible} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -574,7 +575,10 @@ export function UndanganRapatTab() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.formGap}>
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
               <TextInput
                 placeholder="Judul Rapat *"
                 placeholderTextColor={colors.textMuted}
@@ -740,7 +744,7 @@ export function UndanganRapatTab() {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardModalWrapper>
       </Modal>
 
       {/* Modal Detail Rapat Lengkap (Undangan + Daftar Hadir + Foto + Notulensi) */}
