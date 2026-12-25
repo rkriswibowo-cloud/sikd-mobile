@@ -30,6 +30,7 @@ export interface CriterionProgress {
   id: string;
   code: string;
   title: string;
+  description?: string;
   stages: Record<PpeppStage, boolean>;
   catatan?: string;
   lampiran?: InvitationAttachment;

@@ -9,7 +9,11 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../core/firebase';
-import { initialProdiList } from './seedData';
+import {
+  LAM_INFOKOM_TEMPLATE,
+  buildCriteria,
+  initialProdiList,
+} from './seedData';
 import type {
   AmiFinding,
   InvitationAttachment,
@@ -100,6 +104,24 @@ export function MonitoringProdiProvider({
             seeded: true,
             seededAt: Date.now(),
             count: initialProdiList.length,
+            infokomVersion: 2,
+          });
+        } else if (metaSnap.data()?.infokomVersion !== 2) {
+          const infokomSeeds = initialProdiList.filter(
+            (p) => p.lam === 'LAM INFOKOM'
+          );
+          await Promise.all(
+            infokomSeeds.map((p) => {
+              const prefix = p.id.replace('prodi-', '');
+              return updateDoc(doc(firestore, PRODI_COLLECTION, p.id), {
+                criteria: buildCriteria(prefix, LAM_INFOKOM_TEMPLATE),
+                updatedAt: Date.now(),
+              });
+            })
+          );
+          await updateDoc(metaRef, {
+            infokomVersion: 2,
+            migratedAt: Date.now(),
           });
         }
       } catch (err) {

@@ -522,7 +522,20 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                         <View style={styles.critCodeBadge}>
                           <Text style={styles.critCodeText}>{c.code}</Text>
                         </View>
-                        <Text style={styles.critTitle}>{c.title}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.critTitle}>{c.title}</Text>
+                          {c.description ? (
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                                marginTop: 2,
+                              }}
+                            >
+                              {c.description}
+                            </Text>
+                          ) : null}
+                        </View>
                         <View
                           style={[
                             styles.critCountBadge,
