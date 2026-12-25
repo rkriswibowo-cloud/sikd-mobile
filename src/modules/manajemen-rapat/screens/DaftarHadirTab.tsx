@@ -121,12 +121,14 @@ export function DaftarHadirTab() {
         <View style={styles.addRow}>
           <TextInput
             placeholder="Nama Lengkap"
+            placeholderTextColor={colors.textMuted}
             value={nama}
             onChangeText={setNama}
             style={[styles.input, { flex: 1 }]}
           />
           <TextInput
             placeholder="Jabatan"
+            placeholderTextColor={colors.textMuted}
             value={jabatan}
             onChangeText={setJabatan}
             style={[styles.input, { flex: 1 }]}

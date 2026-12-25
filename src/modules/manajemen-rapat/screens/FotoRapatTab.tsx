@@ -110,6 +110,7 @@ export function FotoRapatTab() {
           <Text style={styles.cardTitle}>Unggah Dokumentasi Foto</Text>
           <TextInput
             placeholder="Keterangan foto (opsional)"
+            placeholderTextColor={colors.textMuted}
             value={caption}
             onChangeText={setCaption}
             style={styles.input}

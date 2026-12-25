@@ -266,12 +266,14 @@ export function NotulensiRapatTab() {
             </Text>
             <TextInput
               placeholder="Nama Notulis"
+              placeholderTextColor={colors.textMuted}
               value={notulis}
               onChangeText={setNotulis}
               style={styles.input}
             />
             <TextInput
               placeholder="Ringkasan Pembahasan Rapat *"
+              placeholderTextColor={colors.textMuted}
               value={ringkasan}
               onChangeText={setRingkasan}
               multiline
@@ -280,6 +282,7 @@ export function NotulensiRapatTab() {
             />
             <TextInput
               placeholder="Tambah Poin Keputusan Rapat (opsional)"
+              placeholderTextColor={colors.textMuted}
               value={keputusanBaru}
               onChangeText={setKeputusanBaru}
               style={styles.input}
@@ -395,12 +398,14 @@ export function NotulensiRapatTab() {
             <ScrollView contentContainerStyle={styles.formGap}>
               <TextInput
                 placeholder="Agenda Rapat *"
+                placeholderTextColor={colors.textMuted}
                 value={rowAgenda}
                 onChangeText={setRowAgenda}
                 style={styles.input}
               />
               <TextInput
                 placeholder="Pembahasan *"
+                placeholderTextColor={colors.textMuted}
                 value={rowPembahasan}
                 onChangeText={setRowPembahasan}
                 multiline
@@ -409,6 +414,7 @@ export function NotulensiRapatTab() {
               />
               <TextInput
                 placeholder="Rencana Tindak Lanjut"
+                placeholderTextColor={colors.textMuted}
                 value={rowRencana}
                 onChangeText={setRowRencana}
                 multiline
@@ -417,6 +423,7 @@ export function NotulensiRapatTab() {
               />
               <TextInput
                 placeholder="PIC (Penanggung Jawab)"
+                placeholderTextColor={colors.textMuted}
                 value={rowPic}
                 onChangeText={setRowPic}
                 style={styles.input}
