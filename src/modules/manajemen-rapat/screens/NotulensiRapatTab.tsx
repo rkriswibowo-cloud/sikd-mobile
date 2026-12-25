@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../../core/components/Card';
 import { KeyboardModalWrapper } from '../../../core/components/KeyboardModalWrapper';
+import { PaginationBar } from '../../../core/components/PaginationBar';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
@@ -35,8 +36,18 @@ export function NotulensiRapatTab() {
     invitations.find((i) => i.id === 'rapat-2')?.id ?? invitations[0]?.id ?? ''
   );
 
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
+
   const currentMinutes = minutes.find((m) => m.meetingId === selectedMeetingId);
   const tableRows = currentMinutes?.tabelNotulensi ?? [];
+
+  const totalPages = Math.max(1, Math.ceil(tableRows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = tableRows.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   const [editing, setEditing] = useState(false);
   const [notulis, setNotulis] = useState('');
@@ -56,6 +67,7 @@ export function NotulensiRapatTab() {
     setRingkasan(currentMinutes?.ringkasan ?? '');
     setKeputusanBaru('');
     setEditing(false);
+    setPage(1);
   }, [selectedMeetingId, currentMinutes]);
 
   const handleSave = () => {
@@ -195,7 +207,7 @@ export function NotulensiRapatTab() {
                 </View>
 
                 {/* Table Rows */}
-                {tableRows.map((row, idx) => (
+                {paginatedRows.map((row, idx) => (
                   <View
                     key={row.id}
                     style={[
@@ -203,7 +215,9 @@ export function NotulensiRapatTab() {
                       idx % 2 === 1 && styles.tableRowAlt,
                     ]}
                   >
-                    <Text style={[styles.td, styles.colNo]}>{idx + 1}</Text>
+                    <Text style={[styles.td, styles.colNo]}>
+                      {(safePage - 1) * PAGE_SIZE + idx + 1}
+                    </Text>
                     <Text style={[styles.td, styles.colAgenda, styles.tdBold]}>
                       {row.agenda}
                     </Text>
@@ -256,6 +270,14 @@ export function NotulensiRapatTab() {
               </View>
             </ScrollView>
           )}
+          {tableRows.length > 0 ? (
+            <PaginationBar
+              currentPage={safePage}
+              totalItems={tableRows.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          ) : null}
         </Card>
 
         {editing || !currentMinutes ? (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Card } from '../../../core/components/Card';
+import { PaginationBar } from '../../../core/components/PaginationBar';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
@@ -32,7 +33,21 @@ export function FotoRapatTab() {
   const [caption, setCaption] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState<MeetingPhoto | null>(null);
 
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
+
   const filteredPhotos = photos.filter((p) => p.meetingId === selectedMeetingId);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedMeetingId]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPhotos.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPhotos = filteredPhotos.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   const handlePickFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -142,7 +157,7 @@ export function FotoRapatTab() {
                 : { gap: spacing.md }
             }
           >
-            {filteredPhotos.map((photo) => (
+            {paginatedPhotos.map((photo) => (
               <Card
                 key={photo.id}
                 style={
@@ -185,6 +200,14 @@ export function FotoRapatTab() {
             ))}
           </View>
         )}
+        {filteredPhotos.length > 0 ? (
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={filteredPhotos.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        ) : null}
       </ScrollView>
 
       <Modal visible={Boolean(previewPhoto)} transparent animationType="fade">

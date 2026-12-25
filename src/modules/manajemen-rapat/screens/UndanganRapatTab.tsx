@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -22,6 +22,7 @@ import {
   TimeRangePickerField,
 } from '../../../core/components/DateTimePickerField';
 import { KeyboardModalWrapper } from '../../../core/components/KeyboardModalWrapper';
+import { PaginationBar } from '../../../core/components/PaginationBar';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
@@ -97,6 +98,9 @@ export function UndanganRapatTab() {
   const [driveUrl, setDriveUrl] = useState('');
   const [driveLabel, setDriveLabel] = useState('');
 
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
+
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return invitations.filter((item) => {
@@ -109,6 +113,17 @@ export function UndanganRapatTab() {
       return matchStatus && matchQuery;
     });
   }, [invitations, filter, searchQuery]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedInvitations = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -409,7 +424,7 @@ export function UndanganRapatTab() {
                 : { gap: spacing.md }
             }
           >
-            {filtered.map((item) => (
+            {paginatedInvitations.map((item) => (
               <Card
                 key={item.id}
                 style={
@@ -555,6 +570,14 @@ export function UndanganRapatTab() {
           ))}
           </View>
         )}
+        {filtered.length > 0 ? (
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        ) : null}
       </ScrollView>
 
       {/* Modal Create / Edit Undangan Rapat */}

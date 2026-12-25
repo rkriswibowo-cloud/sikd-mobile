@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../core/components/Card';
 import { KeyboardModalWrapper } from '../../core/components/KeyboardModalWrapper';
+import { PaginationBar } from '../../core/components/PaginationBar';
 import { StatusBadge, type BadgeTone } from '../../core/components/StatusBadge';
 import { useConfirm } from '../../core/confirmStore';
 import type { ModuleScreenProps } from '../../core/moduleTypes';
@@ -76,6 +77,9 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     return { total, selesai, berjalan, tidakSelesai, totalAnggaran };
   }, [items]);
 
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
+
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
@@ -90,6 +94,17 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
       return matchStatus && matchQuery;
     });
   }, [items, searchQuery, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -332,7 +347,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
           </Card>
         ) : (
           <View style={isWebDesktop ? styles.webCardsGrid : styles.cardsCol}>
-            {filtered.map((item) => (
+            {paginatedItems.map((item) => (
               <Card
                 key={item.id}
                 style={
@@ -459,6 +474,14 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
             ))}
           </View>
         )}
+        {!isLoading && filtered.length > 0 ? (
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        ) : null}
       </ScrollView>
 
       {/* Modal Tambah / Edit Program Kerja */}

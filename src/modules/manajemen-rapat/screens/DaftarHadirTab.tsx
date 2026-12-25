@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Card } from '../../../core/components/Card';
+import { PaginationBar } from '../../../core/components/PaginationBar';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useManajemenRapat } from '../store';
@@ -39,7 +40,22 @@ export function DaftarHadirTab() {
   const [nama, setNama] = useState('');
   const [jabatan, setJabatan] = useState('');
 
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
+
   const records = attendance.filter((r) => r.meetingId === selectedMeetingId);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedMeetingId]);
+
+  const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRecords = records.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
   const totalHadir = records.filter((r) => r.status === 'Hadir').length;
   const totalIzin = records.filter((r) => r.status === 'Izin').length;
   const totalBelum = records.filter(
@@ -139,7 +155,7 @@ export function DaftarHadirTab() {
         </TouchableOpacity>
       </Card>
 
-      {records.map((rec) => (
+      {paginatedRecords.map((rec) => (
         <Card key={rec.id} style={styles.personCard}>
           <View style={styles.personHeader}>
             <View style={styles.avatarCircle}>
@@ -180,6 +196,14 @@ export function DaftarHadirTab() {
           </View>
         </Card>
       ))}
+      {records.length > 0 ? (
+        <PaginationBar
+          currentPage={safePage}
+          totalItems={records.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      ) : null}
     </ScrollView>
   );
 }
