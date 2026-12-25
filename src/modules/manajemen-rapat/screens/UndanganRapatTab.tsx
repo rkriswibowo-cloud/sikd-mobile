@@ -577,12 +577,14 @@ export function UndanganRapatTab() {
             <ScrollView contentContainerStyle={styles.formGap}>
               <TextInput
                 placeholder="Judul Rapat *"
+                placeholderTextColor={colors.textMuted}
                 value={judul}
                 onChangeText={setJudul}
                 style={styles.input}
               />
               <TextInput
                 placeholder="Nomor Surat"
+                placeholderTextColor={colors.textMuted}
                 value={nomorSurat}
                 onChangeText={setNomorSurat}
                 style={styles.input}
@@ -601,6 +603,7 @@ export function UndanganRapatTab() {
               </View>
               <TextInput
                 placeholder="Lokasi / Link Meeting"
+                placeholderTextColor={colors.textMuted}
                 value={lokasi}
                 onChangeText={setLokasi}
                 style={styles.input}
@@ -608,12 +611,14 @@ export function UndanganRapatTab() {
               <View style={styles.rowInputs}>
                 <TextInput
                   placeholder="Pimpinan Rapat"
+                  placeholderTextColor={colors.textMuted}
                   value={pimpinanRapat}
                   onChangeText={setPimpinanRapat}
                   style={[styles.input, { flex: 2 }]}
                 />
                 <TextInput
                   placeholder="Jml Peserta"
+                  placeholderTextColor={colors.textMuted}
                   value={jumlahUndangan}
                   onChangeText={setJumlahUndangan}
                   keyboardType="numeric"
@@ -622,6 +627,7 @@ export function UndanganRapatTab() {
               </View>
               <TextInput
                 placeholder="Agenda Singkat"
+                placeholderTextColor={colors.textMuted}
                 value={agenda}
                 onChangeText={setAgenda}
                 multiline
@@ -710,6 +716,7 @@ export function UndanganRapatTab() {
                 <View style={styles.attachInputBox}>
                   <TextInput
                     placeholder="URL Google Drive (https://drive.google.com/...)"
+                    placeholderTextColor={colors.textMuted}
                     value={driveUrl}
                     onChangeText={setDriveUrl}
                     autoCapitalize="none"
@@ -718,6 +725,7 @@ export function UndanganRapatTab() {
                   />
                   <TextInput
                     placeholder="Nama Dokumen (opsional)"
+                    placeholderTextColor={colors.textMuted}
                     value={driveLabel}
                     onChangeText={setDriveLabel}
                     style={styles.input}
