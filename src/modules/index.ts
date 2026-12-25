@@ -1,5 +1,6 @@
 import { moduleRegistry } from '../core/moduleRegistry';
 import { manajemenRapatModule } from './manajemen-rapat';
+import { monitoringProdiModule } from './monitoring-prodi';
 import { programKerjaModule } from './program-kerja';
 import { renstraFakultasModule } from './renstra-fakultas';
 
@@ -15,5 +16,6 @@ export function registerModules(): void {
     manajemenRapatModule,
     programKerjaModule,
     renstraFakultasModule,
+    monitoringProdiModule,
   ]);
 }
