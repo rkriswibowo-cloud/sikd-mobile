@@ -116,6 +116,9 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
   const [draftNomorSk, setDraftNomorSk] = useState('');
   const [draftBerlaku, setDraftBerlaku] = useState('');
   const [draftTarget, setDraftTarget] = useState('');
+  const [openDropdown, setOpenDropdown] = useState<'status' | 'target' | null>(
+    null
+  );
 
   // Modal Catatan & Bukti Kriteria
   const [editingCriterion, setEditingCriterion] = useState<{
@@ -1084,7 +1087,7 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
               <Text style={styles.modalTitle}>
                 Edit Akreditasi • {editProdi?.nama}
               </Text>
-              <TouchableOpacity onPress={() => setEditProdi(null)}>
+              <TouchableOpacity onPress={() => { setEditProdi(null); setOpenDropdown(null); }}>
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -1093,31 +1096,96 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
               keyboardShouldPersistTaps="handled"
             >
               <Text style={styles.fieldLabel}>Status / Peringkat Akreditasi *</Text>
-              <View style={styles.choiceRow}>
-                {STATUS_AKREDITASI_OPTIONS.map((opt) => {
-                  const active = draftStatusAkre === opt;
-                  return (
-                    <TouchableOpacity
-                      key={opt}
-                      style={[
-                        styles.choiceBtn,
-                        active && styles.choiceBtnActive,
-                      ]}
-                      onPress={() => setDraftStatusAkre(opt)}
-                      activeOpacity={0.8}
-                    >
-                      <Text
-                        style={[
-                          styles.choiceBtnText,
-                          active && styles.choiceBtnTextActive,
-                        ]}
+              <TouchableOpacity
+                style={styles.input}
+                activeOpacity={0.8}
+                onPress={() =>
+                  setOpenDropdown((prev) =>
+                    prev === 'status' ? null : 'status'
+                  )
+                }
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      color: draftStatusAkre
+                        ? colors.textPrimary
+                        : colors.textMuted,
+                    }}
+                  >
+                    {draftStatusAkre || 'Pilih Status Akreditasi'}
+                  </Text>
+                  <Ionicons
+                    name={
+                      openDropdown === 'status' ? 'chevron-up' : 'chevron-down'
+                    }
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </View>
+              </TouchableOpacity>
+              {openDropdown === 'status' ? (
+                <View
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: radius.sm,
+                    overflow: 'hidden',
+                    marginTop: 2,
+                  }}
+                >
+                  {STATUS_AKREDITASI_OPTIONS.map((opt, idx) => {
+                    const active = draftStatusAkre === opt;
+                    return (
+                      <TouchableOpacity
+                        key={opt}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingHorizontal: spacing.md,
+                          paddingVertical: 11,
+                          backgroundColor: active
+                            ? colors.primaryLight
+                            : colors.surface,
+                          borderTopWidth: idx === 0 ? 0 : 1,
+                          borderTopColor: colors.border,
+                        }}
+                        onPress={() => {
+                          setDraftStatusAkre(opt);
+                          setOpenDropdown(null);
+                        }}
                       >
-                        {opt}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: active ? '700' : '500',
+                            color: active ? colors.primary : colors.textPrimary,
+                          }}
+                        >
+                          {opt}
+                        </Text>
+                        {active ? (
+                          <Ionicons
+                            name="checkmark"
+                            size={16}
+                            color={colors.primary}
+                          />
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
+
               <Text style={styles.fieldLabel}>Nomor SK Akreditasi</Text>
               <TextInput
                 value={draftNomorSk}
@@ -1134,14 +1202,98 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                 placeholderTextColor={colors.textMuted}
                 style={styles.input}
               />
+
               <Text style={styles.fieldLabel}>Target Peringkat Berikutnya</Text>
-              <TextInput
-                value={draftTarget}
-                onChangeText={setDraftTarget}
-                placeholder="Contoh: Baik Sekali / Unggul"
-                placeholderTextColor={colors.textMuted}
+              <TouchableOpacity
                 style={styles.input}
-              />
+                activeOpacity={0.8}
+                onPress={() =>
+                  setOpenDropdown((prev) =>
+                    prev === 'target' ? null : 'target'
+                  )
+                }
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      color: draftTarget
+                        ? colors.textPrimary
+                        : colors.textMuted,
+                    }}
+                  >
+                    {draftTarget || 'Pilih Target Akreditasi Selanjutnya'}
+                  </Text>
+                  <Ionicons
+                    name={
+                      openDropdown === 'target' ? 'chevron-up' : 'chevron-down'
+                    }
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </View>
+              </TouchableOpacity>
+              {openDropdown === 'target' ? (
+                <View
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: radius.sm,
+                    overflow: 'hidden',
+                    marginTop: 2,
+                  }}
+                >
+                  {STATUS_AKREDITASI_OPTIONS.map((opt, idx) => {
+                    const active = draftTarget === opt;
+                    return (
+                      <TouchableOpacity
+                        key={opt}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingHorizontal: spacing.md,
+                          paddingVertical: 11,
+                          backgroundColor: active
+                            ? colors.primaryLight
+                            : colors.surface,
+                          borderTopWidth: idx === 0 ? 0 : 1,
+                          borderTopColor: colors.border,
+                        }}
+                        onPress={() => {
+                          setDraftTarget(opt);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: active ? '700' : '500',
+                            color: active ? colors.primary : colors.textPrimary,
+                          }}
+                        >
+                          {opt}
+                        </Text>
+                        {active ? (
+                          <Ionicons
+                            name="checkmark"
+                            size={16}
+                            color={colors.primary}
+                          />
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
+
               <TouchableOpacity style={styles.saveBtn} onPress={handleSaveProdi}>
                 <Text style={styles.saveBtnText}>Simpan Perubahan</Text>
               </TouchableOpacity>
