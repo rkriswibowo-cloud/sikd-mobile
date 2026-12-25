@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Modal,
   Platform,
@@ -23,6 +24,9 @@ import type { ModuleScreenProps } from '../../core/moduleTypes';
 import { colors, radius, spacing } from '../../core/theme';
 import { useToast } from '../../core/toastStore';
 import { useResponsive } from '../../core/useResponsive';
+
+const lamInfokomLogo = require('../../../assets/logo-lam-infokom.png');
+const lamembaLogo = require('../../../assets/logo-lamemba.png');
 import { MonitoringProdiProvider, useMonitoringProdi } from './store';
 import {
   PPEPP_STAGES,
@@ -464,40 +468,108 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
           /* ---------------- DETAIL CHECKLIST PPEPP ---------------- */
           (() => {
             const prog = calcProdiProgress(selectedProdi);
+            const isLamemba = selectedProdi.lam === 'LAMEMBA';
             return (
               <View style={{ gap: spacing.md }}>
-                <View style={styles.prodiHero}>
+                <View
+                  style={[
+                    styles.prodiHero,
+                    isLamemba
+                      ? {
+                          backgroundColor: '#FEF3C7',
+                          borderWidth: 1.5,
+                          borderColor: '#F59E0B',
+                        }
+                      : {
+                          backgroundColor: '#0D2B5C',
+                          borderWidth: 1,
+                          borderColor: '#2563EB',
+                        },
+                  ]}
+                >
                   <View style={styles.prodiHeroTop}>
                     <View
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 10,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <Image
+                        source={isLamemba ? lamembaLogo : lamInfokomLogo}
+                        style={
+                          isLamemba
+                            ? { width: 82, height: 30 }
+                            : { width: 28, height: 34 }
+                        }
+                        resizeMode="contain"
+                      />
+                      {!isLamemba ? (
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '800',
+                            color: '#1D5EA8',
+                          }}
+                        >
+                          LAM INFOKOM
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text
                       style={[
-                        styles.lamPill,
-                        selectedProdi.lam === 'LAMEMBA'
-                          ? { backgroundColor: colors.secondary }
-                          : { backgroundColor: 'rgba(255,255,255,0.2)' },
+                        styles.prodiHeroPct,
+                        isLamemba && { color: '#78350F' },
                       ]}
                     >
-                      <Text style={styles.lamPillText}>{selectedProdi.lam}</Text>
-                    </View>
-                    <Text style={styles.prodiHeroPct}>{prog.percent}%</Text>
+                      {prog.percent}%
+                    </Text>
                   </View>
-                  <Text style={styles.prodiHeroTitle}>
+                  <Text
+                    style={[
+                      styles.prodiHeroTitle,
+                      isLamemba && { color: '#78350F' },
+                    ]}
+                  >
                     {selectedProdi.jenjang} {selectedProdi.nama}
                   </Text>
-                  <Text style={styles.prodiHeroSub}>
+                  <Text
+                    style={[
+                      styles.prodiHeroSub,
+                      isLamemba && { color: '#92400E' },
+                    ]}
+                  >
                     Status: {selectedProdi.statusAkreditasi}
                     {selectedProdi.berlakuHingga
                       ? ` • s.d. ${selectedProdi.berlakuHingga}`
                       : ''}
                   </Text>
-                  <View style={styles.progressTrackDark}>
+                  <View
+                    style={[
+                      styles.progressTrackDark,
+                      isLamemba && { backgroundColor: '#FDE68A' },
+                    ]}
+                  >
                     <View
                       style={[
                         styles.progressFillDark,
-                        { width: `${prog.percent}%` },
+                        {
+                          width: `${prog.percent}%`,
+                          backgroundColor: isLamemba ? '#D97706' : '#60A5FA',
+                        },
                       ]}
                     />
                   </View>
-                  <Text style={styles.prodiHeroMeta}>
+                  <Text
+                    style={[
+                      styles.prodiHeroMeta,
+                      isLamemba && { color: '#92400E' },
+                    ]}
+                  >
                     {prog.done} dari {prog.total} tahapan PPEPP terpenuhi •
                     Ketuk P1–P4 di bawah untuk memperbarui status
                   </Text>
@@ -685,27 +757,48 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                 return (
                   <Card
                     key={p.id}
-                    style={
-                      isWebDesktop
-                        ? { ...styles.prodiCard, width: '48.8%' }
-                        : styles.prodiCard
-                    }
+                    style={{
+                      ...styles.prodiCard,
+                      ...(isWebDesktop ? { width: '48.8%' } : {}),
+                      backgroundColor: isLamemba ? '#FEF9E3' : '#EBF3FD',
+                      borderWidth: 1.2,
+                      borderColor: isLamemba ? '#F5C84B' : '#B6D4F8',
+                    }}
                   >
                     <View style={styles.prodiTopRow}>
                       <View
-                        style={[
-                          styles.lamBadge,
-                          isLamemba && { backgroundColor: colors.secondaryLight },
-                        ]}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
+                          backgroundColor: '#FFFFFF',
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: isLamemba ? '#F7DC88' : '#CFE2FB',
+                        }}
                       >
-                        <Text
-                          style={[
-                            styles.lamBadgeText,
-                            isLamemba && { color: colors.secondary },
-                          ]}
-                        >
-                          {p.lam}
-                        </Text>
+                        <Image
+                          source={isLamemba ? lamembaLogo : lamInfokomLogo}
+                          style={
+                            isLamemba
+                              ? { width: 84, height: 30 }
+                              : { width: 28, height: 34 }
+                          }
+                          resizeMode="contain"
+                        />
+                        {!isLamemba ? (
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '800',
+                              color: '#1D5EA8',
+                            }}
+                          >
+                            LAM INFOKOM
+                          </Text>
+                        ) : null}
                       </View>
                       <StatusBadge
                         label={p.statusAkreditasi}
@@ -719,16 +812,31 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                       />
                     </View>
 
-                    <Text style={styles.prodiName}>
+                    <Text
+                      style={[
+                        styles.prodiName,
+                        { color: isLamemba ? '#78350F' : '#0D2B5C' },
+                      ]}
+                    >
                       {p.jenjang} {p.nama}
                     </Text>
 
                     <View style={styles.prodiMetaRow}>
-                      <Text style={styles.prodiMetaText}>
+                      <Text
+                        style={[
+                          styles.prodiMetaText,
+                          { color: isLamemba ? '#92400E' : '#33588A' },
+                        ]}
+                      >
                         {p.criteria.length} Kriteria PPEPP
                       </Text>
                       {p.berlakuHingga ? (
-                        <Text style={styles.prodiMetaText}>
+                        <Text
+                          style={[
+                            styles.prodiMetaText,
+                            { color: isLamemba ? '#92400E' : '#33588A' },
+                          ]}
+                        >
                           Berlaku s.d. {p.berlakuHingga}
                         </Text>
                       ) : null}
@@ -736,16 +844,42 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
 
                     <View style={{ gap: 4 }}>
                       <View style={styles.progressHeader}>
-                        <Text style={styles.progressLabel}>Kesiapan PPEPP</Text>
-                        <Text style={styles.progressValue}>
+                        <Text
+                          style={[
+                            styles.progressLabel,
+                            { color: isLamemba ? '#92400E' : '#33588A' },
+                          ]}
+                        >
+                          Kesiapan PPEPP
+                        </Text>
+                        <Text
+                          style={[
+                            styles.progressValue,
+                            { color: isLamemba ? '#78350F' : '#0D2B5C' },
+                          ]}
+                        >
                           {prog.percent}% ({prog.done}/{prog.total})
                         </Text>
                       </View>
-                      <View style={styles.progressTrack}>
+                      <View
+                        style={[
+                          styles.progressTrack,
+                          {
+                            backgroundColor: isLamemba
+                              ? '#FDE68A'
+                              : '#CFE2FB',
+                          },
+                        ]}
+                      >
                         <View
                           style={[
                             styles.progressFill,
-                            { width: `${prog.percent}%` },
+                            {
+                              width: `${prog.percent}%`,
+                              backgroundColor: isLamemba
+                                ? '#D97706'
+                                : '#1D5EA8',
+                            },
                           ]}
                         />
                       </View>
@@ -753,7 +887,14 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
 
                     <View style={styles.prodiActions}>
                       <TouchableOpacity
-                        style={styles.openBtn}
+                        style={[
+                          styles.openBtn,
+                          {
+                            backgroundColor: isLamemba
+                              ? '#B45309'
+                              : '#1D5EA8',
+                          },
+                        ]}
                         onPress={() => setSelectedProdiId(p.id)}
                         activeOpacity={0.85}
                       >
@@ -767,13 +908,20 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={styles.iconEditBtn}
+                        style={[
+                          styles.iconEditBtn,
+                          {
+                            backgroundColor: '#FFFFFF',
+                            borderWidth: 1,
+                            borderColor: isLamemba ? '#F5C84B' : '#B6D4F8',
+                          },
+                        ]}
                         onPress={() => openEditProdi(p)}
                       >
                         <Ionicons
                           name="create-outline"
                           size={17}
-                          color={colors.primary}
+                          color={isLamemba ? '#B45309' : '#1D5EA8'}
                         />
                       </TouchableOpacity>
                     </View>
