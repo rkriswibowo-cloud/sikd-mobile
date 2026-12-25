@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../../core/components/AppHeader';
+import { KeyboardModalWrapper } from '../../core/components/KeyboardModalWrapper';
 import type { ModuleScreenProps, ModuleSubMenu } from '../../core/moduleTypes';
 import { colors, radius, spacing } from '../../core/theme';
 import { useManajemenRapat } from './store';
@@ -110,7 +111,9 @@ function ManajemenRapatContent({
         </ScrollView>
       </View>
 
-      <View style={styles.body}>{renderTabContent()}</View>
+      <KeyboardModalWrapper style={styles.body}>
+        {renderTabContent()}
+      </KeyboardModalWrapper>
     </View>
   );
 }

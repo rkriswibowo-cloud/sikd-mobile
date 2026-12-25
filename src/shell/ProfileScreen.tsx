@@ -682,24 +682,28 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
 
               <TextInput
                 placeholder="Nama Lengkap & Gelar *"
+                placeholderTextColor={colors.textMuted}
                 value={draft.nama}
                 onChangeText={(v) => setDraft((p) => ({ ...p, nama: v }))}
                 style={styles.input}
               />
               <TextInput
                 placeholder="Jabatan"
+                placeholderTextColor={colors.textMuted}
                 value={draft.jabatan}
                 onChangeText={(v) => setDraft((p) => ({ ...p, jabatan: v }))}
                 style={styles.input}
               />
               <TextInput
                 placeholder="Nama Fakultas"
+                placeholderTextColor={colors.textMuted}
                 value={draft.fakultas}
                 onChangeText={(v) => setDraft((p) => ({ ...p, fakultas: v }))}
                 style={styles.input}
               />
               <TextInput
                 placeholder="NIP / NIDN"
+                placeholderTextColor={colors.textMuted}
                 value={draft.nip}
                 onChangeText={(v) => setDraft((p) => ({ ...p, nip: v }))}
                 style={styles.input}
@@ -707,12 +711,14 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               <View style={styles.rowInputs}>
                 <TextInput
                   placeholder="Periode (2024–2028)"
+                  placeholderTextColor={colors.textMuted}
                   value={draft.periode}
                   onChangeText={(v) => setDraft((p) => ({ ...p, periode: v }))}
                   style={[styles.input, { flex: 1 }]}
                 />
                 <TextInput
                   placeholder="Pengabdian (15 Thn)"
+                  placeholderTextColor={colors.textMuted}
                   value={draft.pengabdianTahun}
                   onChangeText={(v) =>
                     setDraft((p) => ({ ...p, pengabdianTahun: v }))
@@ -722,6 +728,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </View>
               <TextInput
                 placeholder="Email Resmi"
+                placeholderTextColor={colors.textMuted}
                 value={draft.email}
                 onChangeText={(v) => setDraft((p) => ({ ...p, email: v }))}
                 autoCapitalize="none"
@@ -730,6 +737,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               />
               <TextInput
                 placeholder="Tentang / Deskripsi Singkat"
+                placeholderTextColor={colors.textMuted}
                 value={draft.tentang}
                 onChangeText={(v) => setDraft((p) => ({ ...p, tentang: v }))}
                 multiline
@@ -738,6 +746,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               />
               <TextInput
                 placeholder="Riwayat Pendidikan"
+                placeholderTextColor={colors.textMuted}
                 value={draft.pendidikan}
                 onChangeText={(v) => setDraft((p) => ({ ...p, pendidikan: v }))}
                 multiline
@@ -746,6 +755,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               />
               <TextInput
                 placeholder="Pengalaman Struktural"
+                placeholderTextColor={colors.textMuted}
                 value={draft.pengalaman}
                 onChangeText={(v) => setDraft((p) => ({ ...p, pengalaman: v }))}
                 multiline
@@ -782,6 +792,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               <Text style={styles.miniLabel}>PERIODE RENSTRA</Text>
               <TextInput
                 placeholder="mis. Renstra 2026–2030"
+                placeholderTextColor={colors.textMuted}
                 value={draftPeriodeRenstra}
                 onChangeText={setDraftPeriodeRenstra}
                 style={styles.input}
@@ -790,6 +801,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               <Text style={styles.miniLabel}>VISI FAKULTAS *</Text>
               <TextInput
                 placeholder="Visi Fakultas"
+                placeholderTextColor={colors.textMuted}
                 value={draftVisi}
                 onChangeText={setDraftVisi}
                 multiline
@@ -802,6 +814,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </Text>
               <TextInput
                 placeholder="Ringkasan Misi Fakultas"
+                placeholderTextColor={colors.textMuted}
                 value={draftMisiSingkat}
                 onChangeText={setDraftMisiSingkat}
                 multiline
@@ -814,6 +827,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </Text>
               <TextInput
                 placeholder="Masukkan setiap poin misi di baris baru"
+                placeholderTextColor={colors.textMuted}
                 value={draftMisiLengkap}
                 onChangeText={setDraftMisiLengkap}
                 multiline
@@ -854,6 +868,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
               </Text>
               <TextInput
                 placeholder="Password Akun"
+                placeholderTextColor={colors.textMuted}
                 value={bioPassword}
                 onChangeText={setBioPassword}
                 secureTextEntry
