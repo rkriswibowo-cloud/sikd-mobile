@@ -42,6 +42,15 @@ import {
 
 type MainTab = 'prodi' | 'ami';
 
+const STATUS_AKREDITASI_OPTIONS = [
+  'Terakreditasi Pertama',
+  'Terakreditasi',
+  'Terakreditasi Unggul',
+  'Baik',
+  'Baik Sekali',
+  'Unggul',
+] as const;
+
 const amiKategoriTone: Record<AmiKategori, BadgeTone> = {
   Mayor: 'danger',
   Minor: 'warning',
@@ -1084,13 +1093,31 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
               keyboardShouldPersistTaps="handled"
             >
               <Text style={styles.fieldLabel}>Status / Peringkat Akreditasi *</Text>
-              <TextInput
-                value={draftStatusAkre}
-                onChangeText={setDraftStatusAkre}
-                placeholder="Contoh: Terakreditasi / Baik / Baik Sekali / Unggul"
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
-              />
+              <View style={styles.choiceRow}>
+                {STATUS_AKREDITASI_OPTIONS.map((opt) => {
+                  const active = draftStatusAkre === opt;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[
+                        styles.choiceBtn,
+                        active && styles.choiceBtnActive,
+                      ]}
+                      onPress={() => setDraftStatusAkre(opt)}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.choiceBtnText,
+                          active && styles.choiceBtnTextActive,
+                        ]}
+                      >
+                        {opt}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
               <Text style={styles.fieldLabel}>Nomor SK Akreditasi</Text>
               <TextInput
                 value={draftNomorSk}
