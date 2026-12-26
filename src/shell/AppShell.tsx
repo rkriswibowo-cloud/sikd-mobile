@@ -409,16 +409,17 @@ function AppShellContent() {
               )}
             </View>
 
-            {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble & Batik Footer */}
+            {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble & Full-Width Batik Footer */}
             {!isWebDesktop ? (
-              <View style={styles.dockWrapper}>
+              <View style={styles.dockOuter}>
                 <Image
                   source={batikFooterImg}
                   style={styles.batikFooterBg}
                   resizeMode="cover"
                   pointerEvents="none"
                 />
-                <View style={styles.dockBar}>
+                <View style={styles.dockWrapper}>
+                  <View style={styles.dockBar}>
                   {navItems.map((item) => (
                     <TouchableOpacity
                       key={item.key}
@@ -455,6 +456,7 @@ function AppShellContent() {
                       )}
                     </TouchableOpacity>
                   ))}
+                  </View>
                 </View>
               </View>
             ) : null}
@@ -689,8 +691,13 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  dockWrapper: {
+  dockOuter: {
     position: 'relative',
+    width: '100%',
+    backgroundColor: 'transparent',
+    overflow: 'visible',
+  },
+  dockWrapper: {
     paddingHorizontal: spacing.lg,
     paddingTop: 34,
     paddingBottom: spacing.md,
@@ -702,7 +709,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    width: '100%',
     height: 118,
   },
   dockBar: {
