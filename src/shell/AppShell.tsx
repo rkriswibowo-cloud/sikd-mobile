@@ -407,33 +407,44 @@ function AppShellContent() {
               )}
             </View>
 
-            {/* Mobile & APK Floating Dock-Style Navigation */}
+            {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble */}
             {!isWebDesktop ? (
               <View style={styles.dockWrapper}>
                 <View style={styles.dockBar}>
                   {navItems.map((item) => (
                     <TouchableOpacity
                       key={item.key}
-                      style={[
-                        styles.dockTab,
-                        item.active && styles.dockTabActive,
-                      ]}
+                      style={styles.dockTab}
                       onPress={item.onPress}
-                      activeOpacity={0.8}
+                      activeOpacity={0.85}
                     >
-                      <Ionicons
-                        name={item.active ? item.iconActive : item.iconInactive}
-                        size={20}
-                        color={item.active ? '#FFFFFF' : colors.textMuted}
-                      />
-                      <Text
-                        style={[
-                          styles.dockLabel,
-                          item.active && styles.dockLabelActive,
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
+                      {item.active ? (
+                        <View style={styles.bubbleSlot}>
+                          <View style={styles.bubbleHalo}>
+                            <View style={styles.bubble3D}>
+                              <View style={styles.bubbleGloss} />
+                              <Ionicons
+                                name={item.iconActive}
+                                size={22}
+                                color="#FFFFFF"
+                              />
+                            </View>
+                          </View>
+                          <Text style={styles.dockLabelActive}>
+                            {item.label}
+                          </Text>
+                          <View style={styles.activeDot} />
+                        </View>
+                      ) : (
+                        <View style={styles.inactiveSlot}>
+                          <Ionicons
+                            name={item.iconInactive}
+                            size={20}
+                            color={colors.textMuted}
+                          />
+                          <Text style={styles.dockLabel}>{item.label}</Text>
+                        </View>
+                      )}
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -672,44 +683,98 @@ const styles = StyleSheet.create({
   },
   dockWrapper: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
+    paddingTop: 22,
     paddingBottom: spacing.sm,
     backgroundColor: 'transparent',
+    overflow: 'visible',
   },
   dockBar: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     backgroundColor: colors.surface,
-    borderRadius: 28,
-    padding: 6,
+    borderRadius: 30,
+    paddingHorizontal: 10,
+    height: 62,
     borderWidth: 1,
     borderColor: colors.border,
+    overflow: 'visible',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 10,
   },
   dockTab: {
     flex: 1,
-    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    height: '100%',
+    paddingBottom: 6,
+    overflow: 'visible',
+  },
+  inactiveSlot: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    borderRadius: 22,
+    gap: 3,
+    paddingBottom: 2,
   },
-  dockTabActive: {
+  bubbleSlot: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    overflow: 'visible',
+  },
+  bubbleHalo: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -30,
+    marginBottom: 1,
+  },
+  bubble3D: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderTopWidth: 1.5,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderBottomWidth: 3,
+    borderBottomColor: '#050F24',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  bubbleGloss: {
+    position: 'absolute',
+    top: 3,
+    width: 34,
+    height: 16,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
   dockLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
     color: colors.textMuted,
   },
   dockLabelActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    fontSize: 10,
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  activeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.secondary,
+    marginTop: 2,
   },
   tabContent: {
     padding: spacing.lg,
