@@ -412,7 +412,6 @@ function AppShellContent() {
             {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble & Full-Width Batik Footer */}
             {!isWebDesktop ? (
               <View style={styles.dockOuter}>
-                <View style={styles.batikGoldLine} pointerEvents="none" />
                 <Image
                   source={batikFooterImg}
                   style={styles.batikFooterBg}
@@ -704,14 +703,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     backgroundColor: 'transparent',
     overflow: 'visible',
-  },
-  batikGoldLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 118,
-    height: 3,
-    backgroundColor: '#E5B84B',
   },
   batikFooterBg: {
     position: 'absolute',
