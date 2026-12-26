@@ -278,10 +278,20 @@ function AppShellContent() {
                       onPress={item.onPress}
                       activeOpacity={0.8}
                     >
+                      {item.active ? (
+                        <>
+                          <View style={styles.activeCurveTop} pointerEvents="none">
+                            <View style={styles.activeCurveTopMask} />
+                          </View>
+                          <View style={styles.activeCurveBottom} pointerEvents="none">
+                            <View style={styles.activeCurveBottomMask} />
+                          </View>
+                        </>
+                      ) : null}
                       <Ionicons
                         name={item.active ? item.iconActive : item.iconInactive}
                         size={19}
-                        color={item.active ? '#FFFFFF' : '#94A3B8'}
+                        color={item.active ? colors.primary : '#94A3B8'}
                       />
                       <Text
                         style={[
@@ -349,7 +359,12 @@ function AppShellContent() {
             </View>
           ) : null}
 
-          <View style={styles.mainColumn}>
+          <View
+            style={[
+              styles.mainColumn,
+              isWebDesktop && styles.mainColumnDesktop,
+            ]}
+          >
             {/* Web Desktop Top Bar */}
             {isWebDesktop ? (
               <View style={styles.desktopTopBar}>
@@ -493,18 +508,24 @@ const styles = StyleSheet.create({
   },
   shellBodyDesktop: {
     flexDirection: 'row',
+    backgroundColor: colors.primary,
   },
   sidebar: {
     width: 264,
     backgroundColor: colors.primary,
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
+    paddingLeft: spacing.lg,
+    paddingRight: 0,
     justifyContent: 'space-between',
+    zIndex: 2,
   },
   sidebarBrand: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingBottom: spacing.lg,
+    marginRight: spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.12)',
   },
@@ -527,10 +548,12 @@ const styles = StyleSheet.create({
   },
   sidebarNavScroll: {
     flex: 1,
+    overflow: 'visible',
   },
   sidebarNav: {
     paddingTop: spacing.lg,
-    gap: 4,
+    paddingBottom: spacing.lg,
+    gap: 6,
   },
   sidebarSectionLabel: {
     fontSize: 10,
@@ -541,15 +564,52 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   sidebarItem: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 11,
-    borderRadius: radius.sm,
+    paddingVertical: 13,
+    marginRight: spacing.md,
+    borderRadius: 24,
   },
   sidebarItemActive: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.background,
+    marginRight: 0,
+    paddingRight: spacing.xl,
+    borderTopLeftRadius: 26,
+    borderBottomLeftRadius: 26,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
+    zIndex: 3,
+  },
+  activeCurveTop: {
+    position: 'absolute',
+    top: -20,
+    right: 0,
+    width: 20,
+    height: 20,
+    backgroundColor: colors.background,
+  },
+  activeCurveTopMask: {
+    width: 20,
+    height: 20,
+    backgroundColor: colors.primary,
+    borderBottomRightRadius: 20,
+  },
+  activeCurveBottom: {
+    position: 'absolute',
+    bottom: -20,
+    right: 0,
+    width: 20,
+    height: 20,
+    backgroundColor: colors.background,
+  },
+  activeCurveBottomMask: {
+    width: 20,
+    height: 20,
+    backgroundColor: colors.primary,
+    borderTopRightRadius: 20,
   },
   sidebarLabel: {
     fontSize: 14,
@@ -557,32 +617,34 @@ const styles = StyleSheet.create({
     color: '#CBD5E1',
   },
   sidebarLabelActive: {
-    color: '#FFFFFF',
+    color: colors.primary,
     fontWeight: '800',
   },
   subNavGroup: {
-    marginLeft: 18,
-    paddingLeft: 12,
-    borderLeftWidth: 1,
-    borderLeftColor: 'rgba(255,255,255,0.14)',
-    marginVertical: 4,
+    marginLeft: 6,
+    marginRight: spacing.lg,
+    marginTop: 6,
+    marginBottom: 8,
+    padding: 8,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.08)',
     gap: 2,
   },
   subNavItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
   },
   subNavItemActive: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
   },
   subNavLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#9FB1CF',
+    color: '#B8C7E0',
   },
   subNavLabelActive: {
     color: '#FFFFFF',
@@ -591,6 +653,7 @@ const styles = StyleSheet.create({
   sidebarFooter: {
     gap: spacing.sm,
     paddingTop: spacing.md,
+    marginRight: spacing.lg,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.12)',
   },
@@ -682,6 +745,16 @@ const styles = StyleSheet.create({
   },
   mainColumn: {
     flex: 1,
+  },
+  mainColumnDesktop: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 28,
+    borderBottomLeftRadius: 28,
+    marginVertical: 12,
+    marginRight: 12,
+    borderTopRightRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: 'hidden',
   },
   shellContent: {
     flex: 1,
