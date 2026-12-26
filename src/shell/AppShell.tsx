@@ -29,6 +29,8 @@ import { LoginScreen } from './LoginScreen';
 import { ProfileScreen } from './ProfileScreen';
 import { SplashScreen } from './SplashScreen';
 
+const batikFooterImg = require('../../assets/batik-footer.png');
+
 registerModules();
 
 interface ActiveRoute {
@@ -407,9 +409,15 @@ function AppShellContent() {
               )}
             </View>
 
-            {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble */}
+            {/* Mobile & APK Floating Dock-Style Navigation with 3D Active Bubble & Batik Footer */}
             {!isWebDesktop ? (
               <View style={styles.dockWrapper}>
+                <Image
+                  source={batikFooterImg}
+                  style={styles.batikFooterBg}
+                  resizeMode="cover"
+                  pointerEvents="none"
+                />
                 <View style={styles.dockBar}>
                   {navItems.map((item) => (
                     <TouchableOpacity
@@ -682,11 +690,20 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   dockWrapper: {
+    position: 'relative',
     paddingHorizontal: spacing.lg,
-    paddingTop: 22,
-    paddingBottom: spacing.sm,
+    paddingTop: 34,
+    paddingBottom: spacing.md,
     backgroundColor: 'transparent',
     overflow: 'visible',
+  },
+  batikFooterBg: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: 118,
   },
   dockBar: {
     flexDirection: 'row',
@@ -696,13 +713,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 62,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,255,255,0.85)',
     overflow: 'visible',
-    shadowColor: '#0F172A',
+    shadowColor: '#061229',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.22,
     shadowRadius: 18,
-    elevation: 10,
+    elevation: 12,
   },
   dockTab: {
     flex: 1,
@@ -727,11 +744,16 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: colors.background,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -30,
     marginBottom: 1,
+    shadowColor: '#0D2149',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 6,
   },
   bubble3D: {
     width: 50,
