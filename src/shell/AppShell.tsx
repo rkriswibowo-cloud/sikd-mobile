@@ -699,8 +699,8 @@ const styles = StyleSheet.create({
   },
   dockWrapper: {
     paddingHorizontal: spacing.lg,
-    paddingTop: 34,
-    paddingBottom: spacing.md,
+    paddingTop: 54,
+    paddingBottom: 14,
     backgroundColor: 'transparent',
     overflow: 'visible',
   },
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 126,
+    height: 158,
   },
   dockBar: {
     flexDirection: 'row',
