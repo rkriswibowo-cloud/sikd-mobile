@@ -415,7 +415,7 @@ function AppShellContent() {
                 <Image
                   source={batikFooterImg}
                   style={styles.batikFooterBg}
-                  resizeMode="cover"
+                  resizeMode="stretch"
                   pointerEvents="none"
                 />
                 <View style={styles.dockWrapper}>
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 118,
+    height: 126,
   },
   dockBar: {
     flexDirection: 'row',
