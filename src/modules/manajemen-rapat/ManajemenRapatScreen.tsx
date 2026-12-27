@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../../core/components/AppHeader';
 import { KeyboardModalWrapper } from '../../core/components/KeyboardModalWrapper';
 import type { ModuleScreenProps, ModuleSubMenu } from '../../core/moduleTypes';
+import { useResponsive } from '../../core/useResponsive';
 import { colors, radius, spacing } from '../../core/theme';
 import { useManajemenRapat } from './store';
 import { UndanganRapatTab } from './screens/UndanganRapatTab';
@@ -29,6 +30,7 @@ function ManajemenRapatContent({
   initialSubMenuId,
   onNavigateBack,
 }: ModuleScreenProps) {
+  const { isWebDesktop } = useResponsive();
   const { isLoading, syncError } = useManajemenRapat();
   const [activeTab, setActiveTab] = useState(
     initialSubMenuId ?? manajemenRapatSubMenus[0].id
@@ -39,6 +41,31 @@ function ManajemenRapatContent({
       setActiveTab(initialSubMenuId);
     }
   }, [initialSubMenuId]);
+
+  const renderTabButtons = (compact?: boolean) =>
+    manajemenRapatSubMenus.map((tab) => {
+      const active = activeTab === tab.id;
+      return (
+        <TouchableOpacity
+          key={tab.id}
+          onPress={() => setActiveTab(tab.id)}
+          style={[
+            styles.tabItem,
+            compact && styles.tabItemDesktop,
+            active && styles.tabItemActive,
+          ]}
+        >
+          <Ionicons
+            name={tab.icon}
+            size={16}
+            color={active ? '#fff' : colors.textSecondary}
+          />
+          <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+            {tab.label}
+          </Text>
+        </TouchableOpacity>
+      );
+    });
 
   const renderTabContent = () => {
     if (isLoading) {
@@ -70,6 +97,13 @@ function ManajemenRapatContent({
         title="Manajemen Rapat"
         subtitle="Undangan, Daftar Hadir, Foto & Notulensi"
         onBack={onNavigateBack}
+        rightAction={
+          isWebDesktop ? (
+            <View style={styles.tabBarDesktop}>
+              {renderTabButtons(true)}
+            </View>
+          ) : undefined
+        }
       />
 
       {syncError ? (
@@ -81,35 +115,17 @@ function ManajemenRapatContent({
         </View>
       ) : null}
 
-      <View style={styles.tabBarWrapper}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabBar}
-        >
-          {manajemenRapatSubMenus.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                onPress={() => setActiveTab(tab.id)}
-                style={[styles.tabItem, active && styles.tabItemActive]}
-              >
-                <Ionicons
-                  name={tab.icon}
-                  size={16}
-                  color={active ? '#fff' : colors.textSecondary}
-                />
-                <Text
-                  style={[styles.tabLabel, active && styles.tabLabelActive]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+      {!isWebDesktop ? (
+        <View style={styles.tabBarWrapper}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabBar}
+          >
+            {renderTabButtons(false)}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <KeyboardModalWrapper style={styles.body}>
         {renderTabContent()}
@@ -158,6 +174,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.xs,
   },
+  tabBarDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginLeft: spacing.md,
+  },
   tabItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -166,6 +188,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.full,
     backgroundColor: colors.background,
+  },
+  tabItemDesktop: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
   },
   tabItemActive: {
     backgroundColor: colors.primary,
