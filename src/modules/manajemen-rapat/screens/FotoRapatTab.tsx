@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -32,6 +33,9 @@ export function FotoRapatTab() {
   );
   const [caption, setCaption] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState<MeetingPhoto | null>(null);
+  const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>(
+    {}
+  );
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 5;
@@ -49,6 +53,39 @@ export function FotoRapatTab() {
     safePage * PAGE_SIZE
   );
 
+  const isLocalOnlyUri = (uri: string) =>
+    uri.startsWith('file://') ||
+    uri.startsWith('content://') ||
+    uri.startsWith('blob:');
+
+  const compressWebImage = (uri: string): Promise<string> =>
+    new Promise((resolve) => {
+      if (typeof window === 'undefined' || typeof document === 'undefined') {
+        resolve(uri);
+        return;
+      }
+      const img = new window.Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const maxSide = 900;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(uri);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.68));
+      };
+      img.onerror = () => resolve(uri);
+      img.src = uri;
+    });
+
   const handlePickFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -61,17 +98,36 @@ export function FotoRapatTab() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.7,
+      quality: 0.35,
+      base64: true,
     });
 
     if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0];
+      const mime = asset.mimeType || 'image/jpeg';
+      let dataUri = asset.base64
+        ? `data:${mime};base64,${asset.base64}`
+        : asset.uri;
+
+      if (Platform.OS === 'web') {
+        dataUri = await compressWebImage(dataUri);
+      }
+
+      if (dataUri.length > 950000) {
+        showToast(
+          'Ukuran foto terlalu besar untuk disinkronkan. Pilih foto yang lebih kecil.',
+          'error'
+        );
+        return;
+      }
+
       addPhoto(
         selectedMeetingId,
-        result.assets[0].uri,
+        dataUri,
         caption.trim() || 'Dokumentasi rapat dekanat'
       );
       setCaption('');
-      showToast('Foto rapat berhasil ditambahkan.', 'success');
+      showToast('Foto rapat berhasil diunggah dan disinkronkan.', 'success');
     }
   };
 
@@ -166,16 +222,44 @@ export function FotoRapatTab() {
                     : styles.photoCard
                 }
               >
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={() => setPreviewPhoto(photo)}
-                >
-                  <Image source={{ uri: photo.uri }} style={styles.photoImage} />
-                  <View style={styles.photoBadge}>
-                    <Ionicons name="expand-outline" size={13} color="#fff" />
-                    <Text style={styles.photoBadgeText}>Ketuk perbesar</Text>
+                {brokenPhotoIds[photo.id] ||
+                (Platform.OS === 'web' && isLocalOnlyUri(photo.uri)) ? (
+                  <View style={styles.brokenPhotoBox}>
+                    <Ionicons
+                      name="cloud-offline-outline"
+                      size={32}
+                      color={colors.warning}
+                    />
+                    <Text style={styles.brokenPhotoTitle}>
+                      Foto Perlu Diunggah Ulang
+                    </Text>
+                    <Text style={styles.brokenPhotoSub}>
+                      Foto lama ini tersimpan sebagai path lokal perangkat. Hapus
+                      lalu unggah ulang agar tampil di Web & APK.
+                    </Text>
                   </View>
-                </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    activeOpacity={0.9}
+                    onPress={() => setPreviewPhoto(photo)}
+                  >
+                    <Image
+                      source={{ uri: photo.uri }}
+                      style={styles.photoImage}
+                      resizeMode="cover"
+                      onError={() =>
+                        setBrokenPhotoIds((prev) => ({
+                          ...prev,
+                          [photo.id]: true,
+                        }))
+                      }
+                    />
+                    <View style={styles.photoBadge}>
+                      <Ionicons name="expand-outline" size={13} color="#fff" />
+                      <Text style={styles.photoBadgeText}>Ketuk perbesar</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
                 <View style={styles.photoMetaRow}>
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={styles.photoCaption}>{photo.caption}</Text>
@@ -305,6 +389,27 @@ const styles = StyleSheet.create({
   },
   photoCard: { padding: 0, overflow: 'hidden' },
   photoImage: { width: '100%', height: 200, backgroundColor: colors.border },
+  brokenPhotoBox: {
+    width: '100%',
+    height: 200,
+    backgroundColor: colors.warningBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: 6,
+  },
+  brokenPhotoTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.warning,
+    textAlign: 'center',
+  },
+  brokenPhotoSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
   photoBadge: {
     position: 'absolute',
     right: 10,
