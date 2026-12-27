@@ -447,13 +447,20 @@ export function DashboardScreen({
               })}
             </ScrollView>
 
-            {/* Colorful Stacked Cards */}
-            <View style={styles.colorCardList}>
+            {/* Colorful Cards: 2-Column Bento Grid on 'Semua', full-width on specific filter */}
+            <View
+              style={
+                mobileFilter === 'semua'
+                  ? styles.colorBentoGrid
+                  : styles.colorCardList
+              }
+            >
               {[
                 {
                   id: 'undangan',
                   kicker: 'SURAT & AGENDA',
                   title: 'Undangan Rapat\nSoftfile & Drive',
+                  compactTitle: 'Undangan\nRapat',
                   bg: '#061B3A',
                   decoBg: 'rgba(59, 130, 246, 0.18)',
                   decoBg2: 'rgba(96, 165, 250, 0.12)',
@@ -472,8 +479,9 @@ export function DashboardScreen({
                 },
                 {
                   id: 'daftar-hadir',
-                  kicker: 'PRESENSI PESERTA',
+                  kicker: 'PRESENSI',
                   title: 'Daftar Hadir &\nRekap Kehadiran',
+                  compactTitle: 'Daftar\nHadir',
                   bg: '#15803D',
                   decoBg: 'rgba(134, 239, 172, 0.22)',
                   decoBg2: 'rgba(74, 222, 128, 0.18)',
@@ -494,6 +502,7 @@ export function DashboardScreen({
                   id: 'foto',
                   kicker: 'DOKUMENTASI',
                   title: 'Foto Rapat &\nGaleri Kegiatan',
+                  compactTitle: 'Foto\nRapat',
                   bg: '#F5B700',
                   decoBg: 'rgba(255, 255, 255, 0.26)',
                   decoBg2: 'rgba(234, 179, 8, 0.35)',
@@ -514,6 +523,7 @@ export function DashboardScreen({
                   id: 'notulensi',
                   kicker: 'TINDAK LANJUT',
                   title: 'Notulensi Rapat\n& Rencana Aksi',
+                  compactTitle: 'Notulensi\nRapat',
                   bg: '#1D4ED8',
                   decoBg: 'rgba(147, 197, 253, 0.22)',
                   decoBg2: 'rgba(191, 219, 254, 0.14)',
@@ -534,6 +544,7 @@ export function DashboardScreen({
                   id: 'modul',
                   kicker: 'KATALOG DEKANAT',
                   title: 'Modul Lainnya\n& Monitoring Prodi',
+                  compactTitle: 'Modul Lainnya & Monitoring Prodi',
                   bg: '#EA580C',
                   decoBg: 'rgba(254, 215, 170, 0.24)',
                   decoBg2: 'rgba(255, 255, 255, 0.14)',
@@ -552,98 +563,136 @@ export function DashboardScreen({
                 },
               ]
                 .filter((c) => mobileFilter === 'semua' || c.id === mobileFilter)
-                .map((card) => (
-                  <TouchableOpacity
-                    key={card.id}
-                    style={[styles.colorCard, { backgroundColor: card.bg }]}
-                    onPress={card.onPress}
-                    activeOpacity={0.86}
-                  >
-                    {/* Decorative soft abstract blobs on right */}
-                    <View
+                .map((card) => {
+                  const isBentoMode = mobileFilter === 'semua';
+                  const isBentoHalf = isBentoMode && card.id !== 'modul';
+                  const isBentoBanner = isBentoMode && card.id === 'modul';
+                  return (
+                    <TouchableOpacity
+                      key={card.id}
                       style={[
-                        styles.colorCardBlobLarge,
-                        { backgroundColor: card.decoBg },
+                        styles.colorCard,
+                        { backgroundColor: card.bg },
+                        isBentoHalf && styles.colorCardBentoHalf,
+                        isBentoBanner && styles.colorCardBentoBanner,
                       ]}
-                    />
-                    <View
-                      style={[
-                        styles.colorCardBlobSmall,
-                        { backgroundColor: card.decoBg2 },
-                      ]}
-                    />
+                      onPress={card.onPress}
+                      activeOpacity={0.86}
+                    >
+                      {/* Decorative soft abstract blobs on right */}
+                      <View
+                        style={[
+                          styles.colorCardBlobLarge,
+                          isBentoHalf && styles.colorCardBlobHalfLarge,
+                          { backgroundColor: card.decoBg },
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.colorCardBlobSmall,
+                          isBentoHalf && styles.colorCardBlobHalfSmall,
+                          { backgroundColor: card.decoBg2 },
+                        ]}
+                      />
 
-                    {/* Top row: kicker & icon */}
-                    <View style={styles.colorCardTopRow}>
+                      {/* Top row: kicker & icon */}
+                      <View style={styles.colorCardTopRow}>
+                        <Text
+                          style={[
+                            styles.colorCardKicker,
+                            isBentoHalf && styles.colorCardKickerHalf,
+                            { color: card.kickerColor },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {card.kicker}
+                        </Text>
+                        <Ionicons
+                          name={card.topIcon}
+                          size={isBentoHalf ? 18 : 20}
+                          color={card.topIconColor}
+                        />
+                      </View>
+
+                      {/* Title */}
                       <Text
                         style={[
-                          styles.colorCardKicker,
-                          { color: card.kickerColor },
+                          styles.colorCardTitle,
+                          isBentoHalf && styles.colorCardTitleHalf,
+                          isBentoBanner && styles.colorCardTitleBanner,
+                          { color: card.textColor },
                         ]}
                       >
-                        {card.kicker}
+                        {isBentoMode ? card.compactTitle : card.title}
                       </Text>
-                      <Ionicons
-                        name={card.topIcon}
-                        size={20}
-                        color={card.topIconColor}
-                      />
-                    </View>
 
-                    {/* Title */}
-                    <Text
-                      style={[
-                        styles.colorCardTitle,
-                        { color: card.textColor },
-                      ]}
-                    >
-                      {card.title}
-                    </Text>
-
-                    {/* Bottom row: overlapping icon stack + count & circular arrow */}
-                    <View style={styles.colorCardBottomRow}>
-                      <View style={styles.colorCardMetaRow}>
-                        <View style={styles.avatarStack}>
-                          {card.stackIcons.map((si, idx) => (
+                      {/* Bottom row: overlapping icon stack + count & circular arrow */}
+                      <View style={styles.colorCardBottomRow}>
+                        <View style={styles.colorCardMetaRow}>
+                          {!isBentoHalf ? (
+                            <View style={styles.avatarStack}>
+                              {card.stackIcons.map((si, idx) => (
+                                <View
+                                  key={`${card.id}-ico-${idx}`}
+                                  style={[
+                                    styles.avatarCircle,
+                                    {
+                                      backgroundColor: si.bg,
+                                      marginLeft: idx === 0 ? 0 : -10,
+                                      zIndex: 3 - idx,
+                                    },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name={si.icon}
+                                    size={13}
+                                    color={si.fg}
+                                  />
+                                </View>
+                              ))}
+                            </View>
+                          ) : (
                             <View
-                              key={`${card.id}-ico-${idx}`}
                               style={[
-                                styles.avatarCircle,
-                                {
-                                  backgroundColor: si.bg,
-                                  marginLeft: idx === 0 ? 0 : -10,
-                                  zIndex: 3 - idx,
-                                },
+                                styles.avatarCircleHalf,
+                                { backgroundColor: card.stackIcons[0].bg },
                               ]}
                             >
                               <Ionicons
-                                name={si.icon}
-                                size={13}
-                                color={si.fg}
+                                name={card.stackIcons[0].icon}
+                                size={12}
+                                color={card.stackIcons[0].fg}
                               />
                             </View>
-                          ))}
+                          )}
+                          <Text
+                            style={[
+                              styles.colorCardCount,
+                              isBentoHalf && styles.colorCardCountHalf,
+                              { color: card.textColor },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {card.countLabel}
+                          </Text>
                         </View>
-                        <Text
+
+                        <View
                           style={[
-                            styles.colorCardCount,
-                            { color: card.textColor },
+                            styles.colorCardArrowBtn,
+                            isBentoHalf && styles.colorCardArrowBtnHalf,
                           ]}
                         >
-                          {card.countLabel}
-                        </Text>
+                          <Ionicons
+                            name="arrow-forward"
+                            size={isBentoHalf ? 17 : 22}
+                            color={card.arrowColor}
+                          />
+                        </View>
                       </View>
-
-                      <View style={styles.colorCardArrowBtn}>
-                        <Ionicons
-                          name="arrow-forward"
-                          size={22}
-                          color={card.arrowColor}
-                        />
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
+                    </TouchableOpacity>
+                  );
+                })}
             </View>
           </View>
         )}
@@ -1090,6 +1139,12 @@ const styles = StyleSheet.create({
   colorCardList: {
     gap: spacing.md,
   },
+  colorBentoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm + 4,
+  },
   colorCard: {
     borderRadius: 24,
     padding: 20,
@@ -1102,6 +1157,18 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 5,
   },
+  colorCardBentoHalf: {
+    width: '48.2%',
+    minHeight: 152,
+    padding: 15,
+    borderRadius: 22,
+  },
+  colorCardBentoBanner: {
+    width: '100%',
+    minHeight: 122,
+    padding: 18,
+    borderRadius: 22,
+  },
   colorCardBlobLarge: {
     position: 'absolute',
     right: -36,
@@ -1110,6 +1177,13 @@ const styles = StyleSheet.create({
     height: 175,
     borderRadius: 88,
   },
+  colorCardBlobHalfLarge: {
+    right: -34,
+    bottom: -38,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+  },
   colorCardBlobSmall: {
     position: 'absolute',
     right: 48,
@@ -1117,6 +1191,13 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
+  },
+  colorCardBlobHalfSmall: {
+    right: 16,
+    top: 26,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
   },
   colorCardTopRow: {
     flexDirection: 'row',
@@ -1129,6 +1210,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
   },
+  colorCardKickerHalf: {
+    fontSize: 9.5,
+    letterSpacing: 0.7,
+    flexShrink: 1,
+    marginRight: 4,
+  },
   colorCardTitle: {
     fontSize: 22,
     fontWeight: '800',
@@ -1136,6 +1223,18 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 14,
     zIndex: 1,
+  },
+  colorCardTitleHalf: {
+    fontSize: 17,
+    lineHeight: 22,
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  colorCardTitleBanner: {
+    fontSize: 18,
+    lineHeight: 23,
+    marginTop: 4,
+    marginBottom: 10,
   },
   colorCardBottomRow: {
     flexDirection: 'row',
@@ -1146,7 +1245,8 @@ const styles = StyleSheet.create({
   colorCardMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    flexShrink: 1,
   },
   avatarStack: {
     flexDirection: 'row',
@@ -1161,9 +1261,22 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#FFFFFF',
   },
+  avatarCircleHalf: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
   colorCardCount: {
     fontSize: 13.5,
     fontWeight: '800',
+  },
+  colorCardCountHalf: {
+    fontSize: 11.5,
+    flexShrink: 1,
   },
   colorCardArrowBtn: {
     width: 48,
@@ -1177,6 +1290,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 8,
     elevation: 4,
+  },
+  colorCardArrowBtnHalf: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
   },
   bentoGrid: {
     flexDirection: 'row',
