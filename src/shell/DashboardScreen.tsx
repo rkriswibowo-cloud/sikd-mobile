@@ -51,6 +51,7 @@ export function DashboardScreen({
   const [visiModalVisible, setVisiModalVisible] = useState(false);
   const [notifModalVisible, setNotifModalVisible] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState<Record<string, boolean>>({});
+  const [mobileFilter, setMobileFilter] = useState<string>('semua');
 
   const notifications = useMemo<DashboardNotification[]>(() => {
     const items: DashboardNotification[] = [];
@@ -358,104 +359,291 @@ export function DashboardScreen({
             </TouchableOpacity>
           </>
         ) : (
-          /* Mobile & APK 2-Column Staggered Bento Grid (Unchanged) */
-          <View style={styles.bentoGrid}>
-            <View style={styles.bentoCol}>
-              <TouchableOpacity
-                style={[styles.bentoCard, styles.cardWhite]}
-                onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.cardIconLight}>
-                  <Ionicons
-                    name="mail-outline"
-                    size={20}
-                    color={colors.primary}
-                  />
-                </View>
-                <Text style={styles.bentoTitle}>Undangan Rapat</Text>
-                <Text style={styles.bentoMeta}>
-                  {totalRapat} Undangan • {totalTerjadwal} Terjadwal
-                </Text>
-                <View style={styles.tagChip}>
-                  <Text style={styles.tagChipText}>Softfile & Drive</Text>
-                </View>
-              </TouchableOpacity>
+          /* Mobile & APK Colorful Stacked Cards (Reference Style) */
+          <View style={styles.mobileCardsWrap}>
+            {/* Category Quick Filter Pills */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryStrip}
+            >
+              {[
+                {
+                  id: 'semua',
+                  label: 'Semua',
+                  icon: 'grid' as const,
+                  iconColor: '#6D28D9',
+                  iconBg: '#EDE9FE',
+                },
+                {
+                  id: 'undangan',
+                  label: 'Undangan',
+                  icon: 'mail' as const,
+                  iconColor: '#1D4ED8',
+                  iconBg: '#DBEAFE',
+                },
+                {
+                  id: 'daftar-hadir',
+                  label: 'Hadir',
+                  icon: 'people' as const,
+                  iconColor: '#15803D',
+                  iconBg: '#DCFCE7',
+                },
+                {
+                  id: 'foto',
+                  label: 'Foto',
+                  icon: 'camera' as const,
+                  iconColor: '#B45309',
+                  iconBg: '#FEF3C7',
+                },
+                {
+                  id: 'notulensi',
+                  label: 'Notulensi',
+                  icon: 'document-text' as const,
+                  iconColor: '#DC2626',
+                  iconBg: '#FEE2E2',
+                },
+                {
+                  id: 'modul',
+                  label: 'Modul',
+                  icon: 'apps' as const,
+                  iconColor: '#EA580C',
+                  iconBg: '#FFEDD5',
+                },
+              ].map((cat) => {
+                const isSelected = mobileFilter === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[
+                      styles.categoryPill,
+                      isSelected && styles.categoryPillActive,
+                    ]}
+                    onPress={() => setMobileFilter(cat.id)}
+                    activeOpacity={0.8}
+                  >
+                    <View
+                      style={[
+                        styles.categoryIconCircle,
+                        { backgroundColor: cat.iconBg },
+                      ]}
+                    >
+                      <Ionicons
+                        name={cat.icon}
+                        size={14}
+                        color={cat.iconColor}
+                      />
+                    </View>
+                    <Text
+                      style={[
+                        styles.categoryPillText,
+                        isSelected && styles.categoryPillTextActive,
+                      ]}
+                    >
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
-              <TouchableOpacity
-                style={[styles.bentoCard, styles.cardPeach, styles.cardTall]}
-                onPress={() => onOpenModule('manajemen-rapat', 'foto')}
-                activeOpacity={0.8}
-              >
-                <View>
-                  <Text style={styles.bentoTitle}>Foto Rapat</Text>
-                  <Text style={styles.bentoMeta}>{totalFoto} Dokumentasi</Text>
-                </View>
-
-                <View style={styles.illustrationBox}>
-                  <View style={styles.illustrationCircle}>
-                    <Ionicons
-                      name="camera"
-                      size={32}
-                      color={colors.secondary}
+            {/* Colorful Stacked Cards */}
+            <View style={styles.colorCardList}>
+              {[
+                {
+                  id: 'undangan',
+                  kicker: 'SURAT & AGENDA',
+                  title: 'Undangan Rapat\nSoftfile & Drive',
+                  bg: '#061B3A',
+                  decoBg: 'rgba(59, 130, 246, 0.18)',
+                  decoBg2: 'rgba(96, 165, 250, 0.12)',
+                  kickerColor: '#93C5FD',
+                  textColor: '#FFFFFF',
+                  topIcon: 'bookmark-outline' as const,
+                  topIconColor: 'rgba(255,255,255,0.85)',
+                  arrowColor: '#061B3A',
+                  countLabel: `+${totalRapat} surat`,
+                  stackIcons: [
+                    { icon: 'mail' as const, bg: '#2563EB', fg: '#FFFFFF' },
+                    { icon: 'calendar' as const, bg: '#0EA5E9', fg: '#FFFFFF' },
+                    { icon: 'attach' as const, bg: '#F97316', fg: '#FFFFFF' },
+                  ],
+                  onPress: () => onOpenModule('manajemen-rapat', 'undangan'),
+                },
+                {
+                  id: 'daftar-hadir',
+                  kicker: 'PRESENSI PESERTA',
+                  title: 'Daftar Hadir &\nRekap Kehadiran',
+                  bg: '#15803D',
+                  decoBg: 'rgba(134, 239, 172, 0.22)',
+                  decoBg2: 'rgba(74, 222, 128, 0.18)',
+                  kickerColor: '#BBF7D0',
+                  textColor: '#FFFFFF',
+                  topIcon: 'checkmark-done-circle-outline' as const,
+                  topIconColor: 'rgba(255,255,255,0.85)',
+                  arrowColor: '#15803D',
+                  countLabel: `${kehadiranPct}% hadir`,
+                  stackIcons: [
+                    { icon: 'people' as const, bg: '#16A34A', fg: '#FFFFFF' },
+                    { icon: 'checkmark' as const, bg: '#FACC15', fg: '#0F172A' },
+                    { icon: 'stats-chart' as const, bg: '#0D9488', fg: '#FFFFFF' },
+                  ],
+                  onPress: () => onOpenModule('manajemen-rapat', 'daftar-hadir'),
+                },
+                {
+                  id: 'foto',
+                  kicker: 'DOKUMENTASI',
+                  title: 'Foto Rapat &\nGaleri Kegiatan',
+                  bg: '#F5B700',
+                  decoBg: 'rgba(255, 255, 255, 0.26)',
+                  decoBg2: 'rgba(234, 179, 8, 0.35)',
+                  kickerColor: '#713F12',
+                  textColor: '#0F172A',
+                  topIcon: 'images-outline' as const,
+                  topIconColor: '#1E293B',
+                  arrowColor: '#0F172A',
+                  countLabel: `+${totalFoto} foto`,
+                  stackIcons: [
+                    { icon: 'camera' as const, bg: '#0F172A', fg: '#FFFFFF' },
+                    { icon: 'image' as const, bg: '#EA580C', fg: '#FFFFFF' },
+                    { icon: 'sparkles' as const, bg: '#2563EB', fg: '#FFFFFF' },
+                  ],
+                  onPress: () => onOpenModule('manajemen-rapat', 'foto'),
+                },
+                {
+                  id: 'notulensi',
+                  kicker: 'TINDAK LANJUT',
+                  title: 'Notulensi Rapat\n& Rencana Aksi',
+                  bg: '#1D4ED8',
+                  decoBg: 'rgba(147, 197, 253, 0.22)',
+                  decoBg2: 'rgba(191, 219, 254, 0.14)',
+                  kickerColor: '#BFDBFE',
+                  textColor: '#FFFFFF',
+                  topIcon: 'document-text-outline' as const,
+                  topIconColor: 'rgba(255,255,255,0.85)',
+                  arrowColor: '#1D4ED8',
+                  countLabel: `${doneActionItems}/${totalActionItems} selesai`,
+                  stackIcons: [
+                    { icon: 'create' as const, bg: '#F97316', fg: '#FFFFFF' },
+                    { icon: 'list' as const, bg: '#0EA5E9', fg: '#FFFFFF' },
+                    { icon: 'flag' as const, bg: '#22C55E', fg: '#FFFFFF' },
+                  ],
+                  onPress: () => onOpenModule('manajemen-rapat', 'notulensi'),
+                },
+                {
+                  id: 'modul',
+                  kicker: 'KATALOG DEKANAT',
+                  title: 'Modul Lainnya\n& Monitoring Prodi',
+                  bg: '#EA580C',
+                  decoBg: 'rgba(254, 215, 170, 0.24)',
+                  decoBg2: 'rgba(255, 255, 255, 0.14)',
+                  kickerColor: '#FFEDD5',
+                  textColor: '#FFFFFF',
+                  topIcon: 'apps-outline' as const,
+                  topIconColor: 'rgba(255,255,255,0.9)',
+                  arrowColor: '#EA580C',
+                  countLabel: `+${modules.length} modul aktif`,
+                  stackIcons: [
+                    { icon: 'ribbon' as const, bg: '#061B3A', fg: '#FFFFFF' },
+                    { icon: 'briefcase' as const, bg: '#FACC15', fg: '#0F172A' },
+                    { icon: 'folder-open' as const, bg: '#2563EB', fg: '#FFFFFF' },
+                  ],
+                  onPress: onOpenModulesCatalog,
+                },
+              ]
+                .filter((c) => mobileFilter === 'semua' || c.id === mobileFilter)
+                .map((card) => (
+                  <TouchableOpacity
+                    key={card.id}
+                    style={[styles.colorCard, { backgroundColor: card.bg }]}
+                    onPress={card.onPress}
+                    activeOpacity={0.86}
+                  >
+                    {/* Decorative soft abstract blobs on right */}
+                    <View
+                      style={[
+                        styles.colorCardBlobLarge,
+                        { backgroundColor: card.decoBg },
+                      ]}
                     />
-                  </View>
-                  <Text style={styles.illustrationCaption}>
-                    Galeri kegiatan dekanat
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </View>
+                    <View
+                      style={[
+                        styles.colorCardBlobSmall,
+                        { backgroundColor: card.decoBg2 },
+                      ]}
+                    />
 
-            <View style={styles.bentoCol}>
-              <TouchableOpacity
-                style={[styles.bentoCard, styles.cardPeach]}
-                onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.cardIconPeach}>
-                  <Ionicons
-                    name="people-outline"
-                    size={20}
-                    color={colors.primary}
-                  />
-                </View>
-                <Text style={styles.bentoTitle}>Daftar Hadir</Text>
-                <Text style={styles.bentoMeta}>{kehadiranPct}% Kehadiran</Text>
-              </TouchableOpacity>
+                    {/* Top row: kicker & icon */}
+                    <View style={styles.colorCardTopRow}>
+                      <Text
+                        style={[
+                          styles.colorCardKicker,
+                          { color: card.kickerColor },
+                        ]}
+                      >
+                        {card.kicker}
+                      </Text>
+                      <Ionicons
+                        name={card.topIcon}
+                        size={20}
+                        color={card.topIconColor}
+                      />
+                    </View>
 
-              <TouchableOpacity
-                style={[styles.bentoCard, styles.cardWhite]}
-                onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.cardIconLight}>
-                  <Ionicons
-                    name="document-text-outline"
-                    size={20}
-                    color={colors.primary}
-                  />
-                </View>
-                <Text style={styles.bentoTitle}>Notulensi Rapat</Text>
-                <Text style={styles.bentoMeta}>
-                  {doneActionItems}/{totalActionItems} Tindak Lanjut
-                </Text>
-              </TouchableOpacity>
+                    {/* Title */}
+                    <Text
+                      style={[
+                        styles.colorCardTitle,
+                        { color: card.textColor },
+                      ]}
+                    >
+                      {card.title}
+                    </Text>
 
-              <TouchableOpacity
-                style={[styles.bentoCard, styles.cardDark]}
-                onPress={onOpenModulesCatalog}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.bentoTitleDark}>Modul Lainnya</Text>
-                <Text style={styles.bentoMetaDark}>
-                  {modules.length} aktif • +3 segera
-                </Text>
-                <View style={styles.darkArrowRow}>
-                  <Text style={styles.darkArrowText}>Lihat Katalog</Text>
-                  <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
-                </View>
-              </TouchableOpacity>
+                    {/* Bottom row: overlapping icon stack + count & circular arrow */}
+                    <View style={styles.colorCardBottomRow}>
+                      <View style={styles.colorCardMetaRow}>
+                        <View style={styles.avatarStack}>
+                          {card.stackIcons.map((si, idx) => (
+                            <View
+                              key={`${card.id}-ico-${idx}`}
+                              style={[
+                                styles.avatarCircle,
+                                {
+                                  backgroundColor: si.bg,
+                                  marginLeft: idx === 0 ? 0 : -10,
+                                  zIndex: 3 - idx,
+                                },
+                              ]}
+                            >
+                              <Ionicons
+                                name={si.icon}
+                                size={13}
+                                color={si.fg}
+                              />
+                            </View>
+                          ))}
+                        </View>
+                        <Text
+                          style={[
+                            styles.colorCardCount,
+                            { color: card.textColor },
+                          ]}
+                        >
+                          {card.countLabel}
+                        </Text>
+                      </View>
+
+                      <View style={styles.colorCardArrowBtn}>
+                        <Ionicons
+                          name="arrow-forward"
+                          size={22}
+                          color={card.arrowColor}
+                        />
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
             </View>
           </View>
         )}
@@ -854,6 +1042,141 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.secondary,
+  },
+  mobileCardsWrap: {
+    gap: spacing.md,
+  },
+  categoryStrip: {
+    gap: spacing.sm,
+    paddingVertical: 2,
+    paddingRight: spacing.sm,
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: colors.surface,
+    paddingVertical: 7,
+    paddingLeft: 8,
+    paddingRight: 13,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  categoryPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  categoryIconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  categoryPillTextActive: {
+    color: '#FFFFFF',
+  },
+  colorCardList: {
+    gap: spacing.md,
+  },
+  colorCard: {
+    borderRadius: 24,
+    padding: 20,
+    minHeight: 158,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+  colorCardBlobLarge: {
+    position: 'absolute',
+    right: -36,
+    bottom: -48,
+    width: 175,
+    height: 175,
+    borderRadius: 88,
+  },
+  colorCardBlobSmall: {
+    position: 'absolute',
+    right: 48,
+    top: 32,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+  },
+  colorCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 1,
+  },
+  colorCardKicker: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  colorCardTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    lineHeight: 28,
+    marginTop: 6,
+    marginBottom: 14,
+    zIndex: 1,
+  },
+  colorCardBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 1,
+  },
+  colorCardMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  avatarStack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatarCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  colorCardCount: {
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  colorCardArrowBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    elevation: 4,
   },
   bentoGrid: {
     flexDirection: 'row',
