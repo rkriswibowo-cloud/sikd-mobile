@@ -4,7 +4,10 @@ import type {
   MeetingMinutes,
   MeetingPhoto,
 } from '../types';
-import { LOGO_UAM_KOP_DATA_URI } from './logoUamBase64';
+import {
+  LOGO_AKREDITASI_FOOTER_DATA_URI,
+  LOGO_UAM_KOP_DATA_URI,
+} from './logoUamBase64';
 
 function escapeHtml(text: string): string {
   return (text || '')
@@ -46,10 +49,7 @@ function renderFooterHtml(): string {
   return `
     <div class="doc-footer">
       <span>Diakreditasi oleh :</span>
-      <span class="accred-pill">BAN-PT</span>
-      <span class="accred-pill">ISO 9001</span>
-      <span class="accred-pill">IAS-ANZ</span>
-      <span class="accred-pill">KAN</span>
+      <img src="${LOGO_AKREDITASI_FOOTER_DATA_URI}" alt="BAN-PT ISO 9001 JAS-ANZ KAN" style="height: 30px; width: auto; object-fit: contain; display: block;" />
     </div>
   `;
 }

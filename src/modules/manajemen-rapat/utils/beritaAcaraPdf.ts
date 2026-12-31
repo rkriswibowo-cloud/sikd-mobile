@@ -1,7 +1,11 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BeritaAcaraData } from './beritaAcaraHtml';
-import { LOGO_UAM_KOP_DATA_URI } from './logoUamBase64';
+import {
+  LOGO_AKREDITASI_FOOTER_DATA_URI,
+  LOGO_AKREDITASI_RATIO,
+  LOGO_UAM_KOP_DATA_URI,
+} from './logoUamBase64';
 
 const PAGE_W = 297; // A4 Landscape width in mm
 const PAGE_H = 210; // A4 Landscape height in mm
@@ -58,21 +62,39 @@ function drawKopSurat(doc: jsPDF): number {
 }
 
 function drawFooter(doc: jsPDF, pageNumber: number, totalPages: number) {
-  const y = PAGE_H - 9;
+  const lineY = PAGE_H - 14.5;
   doc.setDrawColor(209, 213, 219);
   doc.setLineWidth(0.3);
-  doc.line(MARGIN_X, y - 4, PAGE_W - MARGIN_X, y - 4);
+  doc.line(MARGIN_X, lineY, PAGE_W - MARGIN_X, lineY);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(107, 114, 128);
-  doc.text(`Halaman ${pageNumber} / ${totalPages}`, MARGIN_X, y);
-  doc.text(
-    'Diakreditasi oleh :  BAN-PT  •  ISO 9001  •  IAS-ANZ  •  KAN',
-    PAGE_W - MARGIN_X,
-    y,
-    { align: 'right' }
-  );
+  doc.text(`Halaman ${pageNumber} / ${totalPages}`, MARGIN_X, PAGE_H - 8.5);
+
+  const logoH = 9.5;
+  const logoW = logoH * LOGO_AKREDITASI_RATIO; // ~34.3 mm
+  const logoX = PAGE_W - MARGIN_X - logoW;
+  const logoY = lineY + 1.8;
+
+  doc.text('Diakreditasi oleh :', logoX - 2.5, PAGE_H - 8.5, { align: 'right' });
+  try {
+    doc.addImage(
+      LOGO_AKREDITASI_FOOTER_DATA_URI,
+      'JPEG',
+      logoX,
+      logoY,
+      logoW,
+      logoH
+    );
+  } catch {
+    doc.text(
+      'BAN-PT  •  ISO 9001  •  JAS-ANZ  •  KAN',
+      PAGE_W - MARGIN_X,
+      PAGE_H - 8.5,
+      { align: 'right' }
+    );
+  }
 }
 
 export function buildBeritaAcaraPdf(data: BeritaAcaraData): jsPDF {
