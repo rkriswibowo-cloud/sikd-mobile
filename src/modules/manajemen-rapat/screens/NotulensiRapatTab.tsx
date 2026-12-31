@@ -16,6 +16,7 @@ import { PaginationBar } from '../../../core/components/PaginationBar';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
+import { MeetingDropdownPicker } from '../components/MeetingDropdownPicker';
 import { useManajemenRapat } from '../store';
 import type { NotulensiRow } from '../types';
 
@@ -144,30 +145,11 @@ export function NotulensiRapatTab() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.sectionLabel}>Pilih Rapat</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.meetingPills}
-        >
-          {invitations.map((inv) => {
-            const active = inv.id === selectedMeetingId;
-            return (
-              <TouchableOpacity
-                key={inv.id}
-                onPress={() => setSelectedMeetingId(inv.id)}
-                style={[styles.pill, active && styles.pillActive]}
-              >
-                <Text
-                  style={[styles.pillText, active && styles.pillTextActive]}
-                  numberOfLines={1}
-                >
-                  {inv.judul}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        <MeetingDropdownPicker
+          invitations={invitations}
+          selectedMeetingId={selectedMeetingId}
+          onSelect={setSelectedMeetingId}
+        />
 
         {/* Tabel Notulensi Rapat: Agenda, Pembahasan, Rencana Tindak Lanjut, PIC */}
         <Card style={styles.tableCard}>

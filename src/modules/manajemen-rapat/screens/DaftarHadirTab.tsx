@@ -11,6 +11,7 @@ import { Card } from '../../../core/components/Card';
 import { PaginationBar } from '../../../core/components/PaginationBar';
 import { StatusBadge, type BadgeTone } from '../../../core/components/StatusBadge';
 import { colors, radius, spacing } from '../../../core/theme';
+import { MeetingDropdownPicker } from '../components/MeetingDropdownPicker';
 import { useManajemenRapat } from '../store';
 import type { AttendanceStatus } from '../types';
 
@@ -73,30 +74,11 @@ export function DaftarHadirTab() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.sectionLabel}>Pilih Rapat</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.meetingPills}
-      >
-        {invitations.map((inv) => {
-          const active = inv.id === selectedMeetingId;
-          return (
-            <TouchableOpacity
-              key={inv.id}
-              onPress={() => setSelectedMeetingId(inv.id)}
-              style={[styles.pill, active && styles.pillActive]}
-            >
-              <Text
-                style={[styles.pillText, active && styles.pillTextActive]}
-                numberOfLines={1}
-              >
-                {inv.judul}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <MeetingDropdownPicker
+        invitations={invitations}
+        selectedMeetingId={selectedMeetingId}
+        onSelect={setSelectedMeetingId}
+      />
 
       <Card style={styles.progressCard}>
         <View style={styles.progressHeader}>

@@ -19,6 +19,7 @@ import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
 import { useResponsive } from '../../../core/useResponsive';
+import { MeetingDropdownPicker } from '../components/MeetingDropdownPicker';
 import { useManajemenRapat } from '../store';
 import type { MeetingPhoto } from '../types';
 
@@ -152,30 +153,11 @@ export function FotoRapatTab() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.sectionLabel}>Pilih Rapat</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.meetingPills}
-        >
-          {invitations.map((inv) => {
-            const active = inv.id === selectedMeetingId;
-            return (
-              <TouchableOpacity
-                key={inv.id}
-                onPress={() => setSelectedMeetingId(inv.id)}
-                style={[styles.pill, active && styles.pillActive]}
-              >
-                <Text
-                  style={[styles.pillText, active && styles.pillTextActive]}
-                  numberOfLines={1}
-                >
-                  {inv.judul}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        <MeetingDropdownPicker
+          invitations={invitations}
+          selectedMeetingId={selectedMeetingId}
+          onSelect={setSelectedMeetingId}
+        />
 
         <Card style={styles.uploadCard}>
           <Text style={styles.cardTitle}>Unggah Dokumentasi Foto</Text>
