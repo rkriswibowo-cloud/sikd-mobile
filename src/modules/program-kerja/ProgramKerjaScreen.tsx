@@ -184,8 +184,10 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
         showToast('Program kerja baru berhasil ditambahkan.', 'success');
       }
       setModalVisible(false);
-    } catch {
-      showToast('Gagal menyimpan data program kerja.', 'error');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal menyimpan data program kerja.';
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }

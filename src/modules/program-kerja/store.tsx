@@ -6,7 +6,6 @@ import {
   getDoc,
   onSnapshot,
   setDoc,
-  updateDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../core/firebase';
 import { initialProgramKerja } from './seedData';
@@ -111,6 +110,10 @@ export function ProgramKerjaProvider({
               jenisAnggaran: data.jenisAnggaran ?? 'OPEX',
               bulan: data.bulan ?? 'September',
               anggaran: Number(data.anggaran ?? 0),
+              realisasiAnggaran:
+                typeof data.realisasiAnggaran === 'number'
+                  ? data.realisasiAnggaran
+                  : undefined,
               keterangan: data.keterangan ?? '',
               status: data.status ?? 'Berjalan',
               createdAt: data.createdAt,
@@ -177,9 +180,10 @@ export function ProgramKerjaProvider({
     );
 
     if (isFirebaseConfigured && db) {
-      await updateDoc(
+      await setDoc(
         doc(db, COLLECTION_NAME, id),
-        stripUndefined({ ...patch, updatedAt: now })
+        stripUndefined({ ...patch, updatedAt: now }),
+        { merge: true }
       );
     }
   };
