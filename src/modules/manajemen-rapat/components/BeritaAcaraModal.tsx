@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -23,6 +23,7 @@ import type {
   MeetingPhoto,
 } from '../types';
 import { buildBeritaAcaraHtml } from '../utils/beritaAcaraHtml';
+import { buildBeritaAcaraPdf } from '../utils/beritaAcaraPdf';
 
 interface BeritaAcaraModalProps {
   visible: boolean;
@@ -52,7 +53,6 @@ export function BeritaAcaraModal({
   const { dosenList } = useMasterData();
   const { showToast } = useToast();
   const [exporting, setExporting] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const dekanDosen = useMemo(
     () =>
@@ -65,84 +65,90 @@ export function BeritaAcaraModal({
     user?.displayName ||
     'Dekan Fakultas Teknologi dan Bisnis';
 
-  const html = useMemo(() => {
-    if (!invitation) return '';
-    return buildBeritaAcaraHtml({
+  const pdfData = useMemo(() => {
+    if (!invitation) return null;
+    return {
       invitation,
       minutes,
       attendance,
       photos,
       dekanName,
       dekanSubtitle: 'Dekan Fakultas Teknologi dan Bisnis',
-    });
+    };
   }, [invitation, minutes, attendance, photos, dekanName]);
 
-  const handlePrintWeb = () => {
-    if (Platform.OS !== 'web' || !html) return;
-    try {
-      const printWin = window.open('', '_blank', 'width=1180,height=800');
-      if (printWin) {
-        printWin.document.open();
-        printWin.document.write(html);
-        printWin.document.close();
-        printWin.focus();
-        setTimeout(() => {
-          printWin.print();
-        }, 350);
-        return;
-      }
-      if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.focus();
-        iframeRef.current.contentWindow.print();
-        return;
-      }
-      showToast('Izinkan popup browser untuk mencetak PDF.', 'info');
-    } catch {
-      showToast('Gagal membuka dialog cetak.', 'error');
-    }
-  };
+  const previewHtml = useMemo(() => {
+    if (!pdfData) return '';
+    return buildBeritaAcaraHtml(pdfData);
+  }, [pdfData]);
 
-  const handleDownloadWebHtml = () => {
-    if (Platform.OS !== 'web' || !html || !invitation) return;
-    try {
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Berita_Acara_${safeFileName(invitation.judul)}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('File Berita Acara berhasil diunduh.', 'success');
-    } catch {
-      showToast('Gagal mengunduh file Berita Acara.', 'error');
-    }
-  };
-
-  const handleShareNative = async () => {
-    if (!html || !invitation) return;
+  const handleDownloadWebPdf = () => {
+    if (Platform.OS !== 'web' || !pdfData || !invitation) return;
     setExporting(true);
     try {
-      const fileName = `Berita_Acara_${safeFileName(invitation.judul)}.html`;
+      const doc = buildBeritaAcaraPdf(pdfData);
+      const fileName = `Berita_Acara_${safeFileName(invitation.judul)}.pdf`;
+      doc.save(fileName);
+      showToast(`PDF A4 Landscape berhasil diunduh: ${fileName}`, 'success');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal membuat file PDF.';
+      showToast(msg, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleOpenWebPdfPreview = () => {
+    if (Platform.OS !== 'web' || !pdfData) return;
+    setExporting(true);
+    try {
+      const doc = buildBeritaAcaraPdf(pdfData);
+      const blob = doc.output('blob');
+      const blobUrl = URL.createObjectURL(blob);
+      const win = window.open(blobUrl, '_blank');
+      if (!win) {
+        showToast('Izinkan popup browser untuk membuka tab PDF.', 'info');
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal membuka preview PDF.';
+      showToast(msg, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleShareNativePdf = async () => {
+    if (!pdfData || !invitation) return;
+    setExporting(true);
+    try {
+      const doc = buildBeritaAcaraPdf(pdfData);
+      const dataUri = doc.output('datauristring');
+      const base64 = dataUri.includes(',') ? dataUri.split(',')[1] : dataUri;
+
+      const fileName = `Berita_Acara_${safeFileName(invitation.judul)}.pdf`;
       const path = `${FileSystem.cacheDirectory}${fileName}`;
-      await FileSystem.writeAsStringAsync(path, html, {
-        encoding: FileSystem.EncodingType.UTF8,
+      await FileSystem.writeAsStringAsync(path, base64, {
+        encoding: FileSystem.EncodingType.Base64,
       });
+
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
-        showToast('Fitur berbagi tidak tersedia di perangkat ini.', 'error');
+        showToast('Fitur berbagi PDF tidak tersedia di perangkat ini.', 'error');
         return;
       }
       await Sharing.shareAsync(path, {
-        mimeType: 'text/html',
-        dialogTitle: `Bagikan / Cetak ${fileName}`,
+        mimeType: 'application/pdf',
+        UTI: 'com.adobe.pdf',
+        dialogTitle: `Simpan / Bagikan ${fileName}`,
       });
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Gagal menyiapkan dokumen Berita Acara.';
+          : 'Gagal membuat file PDF Berita Acara.';
       showToast(msg, 'error');
     } finally {
       setExporting(false);
@@ -170,7 +176,7 @@ export function BeritaAcaraModal({
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle} numberOfLines={1}>
-              Berita Acara Rapat (Landscape)
+              Berita Acara Rapat (PDF A4 Landscape)
             </Text>
             <Text style={styles.headerSub} numberOfLines={1}>
               {invitation.judul}
@@ -184,40 +190,52 @@ export function BeritaAcaraModal({
             <>
               <TouchableOpacity
                 style={styles.primaryActionBtn}
-                onPress={handlePrintWeb}
+                onPress={handleDownloadWebPdf}
+                disabled={exporting}
               >
-                <Ionicons name="print-outline" size={17} color="#FFFFFF" />
+                {exporting ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="download-outline" size={17} color="#FFFFFF" />
+                )}
                 <Text style={styles.primaryActionText}>
-                  Cetak / Simpan PDF (Landscape)
+                  Unduh PDF (A4 Landscape)
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.secondaryActionBtn}
-                onPress={handleDownloadWebHtml}
+                onPress={handleOpenWebPdfPreview}
+                disabled={exporting}
               >
                 <Ionicons
-                  name="download-outline"
+                  name="print-outline"
                   size={17}
                   color={colors.primary}
                 />
-                <Text style={styles.secondaryActionText}>Unduh HTML</Text>
+                <Text style={styles.secondaryActionText}>
+                  Buka / Cetak PDF
+                </Text>
               </TouchableOpacity>
             </>
           ) : (
             <TouchableOpacity
               style={[styles.primaryActionBtn, { flex: 1 }]}
-              onPress={handleShareNative}
+              onPress={handleShareNativePdf}
               disabled={exporting}
             >
               {exporting ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
-                <Ionicons name="share-outline" size={17} color="#FFFFFF" />
+                <Ionicons
+                  name="document-text-outline"
+                  size={17}
+                  color="#FFFFFF"
+                />
               )}
               <Text style={styles.primaryActionText}>
                 {exporting
-                  ? 'Menyiapkan Dokumen...'
-                  : 'Simpan / Bagikan Berita Acara'}
+                  ? 'Membuat PDF Landscape...'
+                  : 'Simpan / Bagikan PDF (Landscape)'}
               </Text>
             </TouchableOpacity>
           )}
@@ -227,9 +245,8 @@ export function BeritaAcaraModal({
         <View style={styles.previewWrap}>
           {Platform.OS === 'web' ? (
             <iframe
-              ref={iframeRef}
               title="Preview Berita Acara Rapat"
-              srcDoc={html}
+              srcDoc={previewHtml}
               style={{
                 width: '100%',
                 height: '100%',
@@ -240,7 +257,7 @@ export function BeritaAcaraModal({
           ) : (
             <WebView
               originWhitelist={['*']}
-              source={{ html }}
+              source={{ html: previewHtml }}
               style={{ flex: 1, backgroundColor: '#e5e7eb' }}
               scalesPageToFit
               startInLoadingState
