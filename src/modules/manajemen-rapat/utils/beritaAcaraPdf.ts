@@ -54,7 +54,7 @@ function drawKopSurat(doc: jsPDF): number {
   doc.setLineWidth(0.7);
   doc.line(MARGIN_X, 32, PAGE_W - MARGIN_X, 32);
 
-  return 38;
+  return 40;
 }
 
 function drawFooter(doc: jsPDF, pageNumber: number, totalPages: number) {
@@ -286,11 +286,9 @@ export function buildBeritaAcaraPdf(data: BeritaAcaraData): jsPDF {
     leftSigX + dekanW / 2,
     sigY + 29.8
   );
-  doc.setFont('times', 'normal');
-  doc.setFontSize(8.5);
-  doc.text('Dekan', leftSigX, sigY + 33.8, { align: 'center' });
 
   // Right: Pemimpin Rapat
+  doc.setFont('times', 'normal');
   doc.setFontSize(9.5);
   doc.text(`Sidoarjo, ${invitation.tanggal || '-'}`, rightSigX, sigY, {
     align: 'center',
@@ -306,58 +304,58 @@ export function buildBeritaAcaraPdf(data: BeritaAcaraData): jsPDF {
     rightSigX + pimpW / 2,
     sigY + 29.8
   );
-  doc.setFont('times', 'normal');
-  doc.setFontSize(8.5);
-  doc.text('Pemimpin Rapat', rightSigX, sigY + 33.8, { align: 'center' });
 
   // =========================================================
-  // HALAMAN 2: DOKUMENTASI KEGIATAN RAPAT (A4 LANDSCAPE)
+  // HALAMAN DOKUMENTASI FOTO: 1 FOTO PER HALAMAN (A4 LANDSCAPE)
   // =========================================================
-  doc.addPage('a4', 'landscape');
-  let py = drawKopSurat(doc);
+  const renderPhotoPageHeader = (): number => {
+    doc.addPage('a4', 'landscape');
+    let py = drawKopSurat(doc);
 
-  doc.setFont('times', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(17, 24, 39);
-  const fotoTitle = 'DOKUMENTASI KEGIATAN RAPAT';
-  doc.text(fotoTitle, PAGE_W / 2, py, { align: 'center' });
-  const fotoTitleW = doc.getTextWidth(fotoTitle);
-  doc.setLineWidth(0.4);
-  doc.line(
-    PAGE_W / 2 - fotoTitleW / 2,
-    py + 1,
-    PAGE_W / 2 + fotoTitleW / 2,
-    py + 1
-  );
-  py += 8;
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(17, 24, 39);
+    const fotoTitle = 'DOKUMENTASI KEGIATAN RAPAT';
+    doc.text(fotoTitle, PAGE_W / 2, py, { align: 'center' });
+    const fotoTitleW = doc.getTextWidth(fotoTitle);
+    doc.setLineWidth(0.4);
+    doc.line(
+      PAGE_W / 2 - fotoTitleW / 2,
+      py + 1,
+      PAGE_W / 2 + fotoTitleW / 2,
+      py + 1
+    );
+    py += 7.5;
 
-  doc.setFontSize(9.2);
-  doc.setFont('times', 'bold');
-  doc.text('Agenda', MARGIN_X, py);
-  doc.setFont('times', 'normal');
-  doc.text(`: ${invitation.judul || '-'}`, MARGIN_X + 26, py);
-  py += 4.6;
-  doc.setFont('times', 'bold');
-  doc.text('Hari / Tanggal', MARGIN_X, py);
-  doc.setFont('times', 'normal');
-  doc.text(
-    `: ${invitation.tanggal || '-'}   |   Waktu: ${invitation.waktu || '-'}   |   Tempat: ${invitation.lokasi || '-'}`,
-    MARGIN_X + 26,
-    py
-  );
-  py += 8;
+    doc.setFontSize(9.2);
+    doc.setFont('times', 'bold');
+    doc.text('Agenda', MARGIN_X, py);
+    doc.setFont('times', 'normal');
+    doc.text(`: ${invitation.judul || '-'}`, MARGIN_X + 26, py);
+    py += 4.6;
+    doc.setFont('times', 'bold');
+    doc.text('Hari / Tanggal', MARGIN_X, py);
+    doc.setFont('times', 'normal');
+    doc.text(
+      `: ${invitation.tanggal || '-'}   |   Waktu: ${invitation.waktu || '-'}   |   Tempat: ${invitation.lokasi || '-'}`,
+      MARGIN_X + 26,
+      py
+    );
+    return py + 7;
+  };
 
   if (photos.length === 0) {
+    const py = renderPhotoPageHeader();
     doc.setDrawColor(148, 163, 184);
     doc.setFillColor(241, 245, 249);
-    doc.roundedRect(MARGIN_X, py, CONTENT_W, 80, 2, 2, 'FD');
+    doc.roundedRect(MARGIN_X, py, CONTENT_W, 110, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
     doc.text(
       'Belum ada foto dokumentasi yang diunggah untuk rapat ini.',
       PAGE_W / 2,
-      py + 38,
+      py + 52,
       { align: 'center' }
     );
     doc.setFont('helvetica', 'normal');
@@ -365,38 +363,45 @@ export function buildBeritaAcaraPdf(data: BeritaAcaraData): jsPDF {
     doc.text(
       'Unggah foto melalui tab "Foto Rapat" agar tampil otomatis di halaman ini.',
       PAGE_W / 2,
-      py + 45,
+      py + 59,
       { align: 'center' }
     );
   } else {
-    const colGap = 10;
-    const boxW = (CONTENT_W - colGap) / 2;
-    const imgH = 62;
-    const boxH = imgH + 14;
-
     photos.forEach((p, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      if (col === 0 && row > 0) {
-        const nextY = py + boxH + 8;
-        if (nextY + boxH > PAGE_H - 16) {
-          doc.addPage('a4', 'landscape');
-          py = drawKopSurat(doc) + 4;
-        } else {
-          py = nextY;
-        }
-      }
-      const bx = MARGIN_X + col * (boxW + colGap);
-      doc.setDrawColor(209, 213, 219);
-      doc.setLineWidth(0.3);
-      doc.rect(bx, py, boxW, boxH);
+      const py = renderPhotoPageHeader();
+      const maxFrameW = CONTENT_W;
+      const maxFrameH = PAGE_H - py - 27; // reserve room for caption + footer
+      const framePad = 4;
 
       const isDataImage = p.uri.startsWith('data:image/');
       let drawn = false;
+      let drawW = maxFrameW - framePad * 2;
+      let drawH = maxFrameH - framePad * 2;
+      let drawX = MARGIN_X + framePad;
+      let drawY = py + framePad;
+
       if (isDataImage) {
         try {
           const fmt = detectImageFormat(p.uri);
-          doc.addImage(p.uri, fmt, bx + 2, py + 2, boxW - 4, imgH);
+          const props = doc.getImageProperties(p.uri);
+          if (props && props.width > 0 && props.height > 0) {
+            const availW = maxFrameW - framePad * 2;
+            const availH = maxFrameH - framePad * 2;
+            const ratio = Math.min(availW / props.width, availH / props.height);
+            drawW = props.width * ratio;
+            drawH = props.height * ratio;
+            drawX = (PAGE_W - drawW) / 2;
+            drawY = py + (maxFrameH - drawH) / 2;
+          }
+          doc.setDrawColor(209, 213, 219);
+          doc.setLineWidth(0.35);
+          doc.rect(
+            drawX - 2,
+            drawY - 2,
+            drawW + 4,
+            drawH + 4
+          );
+          doc.addImage(p.uri, fmt, drawX, drawY, drawW, drawH);
           drawn = true;
         } catch {
           drawn = false;
@@ -404,26 +409,27 @@ export function buildBeritaAcaraPdf(data: BeritaAcaraData): jsPDF {
       }
 
       if (!drawn) {
+        doc.setDrawColor(209, 213, 219);
         doc.setFillColor(241, 245, 249);
-        doc.rect(bx + 2, py + 2, boxW - 4, imgH, 'F');
+        doc.rect(MARGIN_X, py, maxFrameW, maxFrameH, 'FD');
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
+        doc.setFontSize(9);
         doc.setTextColor(71, 85, 105);
         doc.text(
           'Foto tidak dapat disematkan otomatis (unggah ulang di tab Foto Rapat)',
-          bx + boxW / 2,
-          py + imgH / 2 + 2,
-          { align: 'center', maxWidth: boxW - 14 }
+          PAGE_W / 2,
+          py + maxFrameH / 2,
+          { align: 'center', maxWidth: maxFrameW - 24 }
         );
       }
 
       doc.setFont('times', 'italic');
-      doc.setFontSize(8);
+      doc.setFontSize(9);
       doc.setTextColor(55, 65, 81);
       const caption = `Gambar ${idx + 1}. ${p.caption || 'Dokumentasi kegiatan rapat'}${p.uploadedAt ? ` (${p.uploadedAt})` : ''}`;
-      doc.text(caption, bx + boxW / 2, py + imgH + 8, {
+      doc.text(caption, PAGE_W / 2, py + maxFrameH + 7, {
         align: 'center',
-        maxWidth: boxW - 6,
+        maxWidth: CONTENT_W,
       });
     });
   }

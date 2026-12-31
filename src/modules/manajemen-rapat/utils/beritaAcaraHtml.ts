@@ -131,15 +131,34 @@ export function buildBeritaAcaraHtml(data: BeritaAcaraData): string {
     `;
   }
 
-  // Photos section (only embed web/data/http URLs cleanly; fallback message for local-only URIs)
-  const photoBlocksHtml =
+  // Photos section: 1 photo per A4 Landscape page (matching PDF output)
+  const photoPagesHtml =
     photos.length === 0
       ? `
-        <div class="photo-box" style="grid-column: 1 / -1;">
-          <div class="photo-placeholder">
-            <strong>Belum ada foto dokumentasi yang diunggah untuk rapat ini.</strong>
-            <span>Unggah foto melalui tab &ldquo;Foto Rapat&rdquo; agar tampil otomatis di halaman ini.</span>
+        <div class="page">
+          <div>
+            ${renderKopHtml()}
+            <div class="doc-title">DOKUMENTASI KEGIATAN RAPAT</div>
+            <table class="meta-table" style="margin-bottom: 12px;">
+              <tr>
+                <td class="label">Agenda</td>
+                <td class="colon">:</td>
+                <td>${escapeHtml(invitation.judul)}</td>
+              </tr>
+              <tr>
+                <td class="label">Hari / Tanggal</td>
+                <td class="colon">:</td>
+                <td>${escapeHtml(invitation.tanggal || '-')} &nbsp;|&nbsp; <strong>Waktu:</strong> ${escapeHtml(invitation.waktu || '-')} &nbsp;|&nbsp; <strong>Tempat:</strong> ${escapeHtml(invitation.lokasi || '-')}</td>
+              </tr>
+            </table>
+            <div class="photo-box">
+              <div class="photo-placeholder">
+                <strong>Belum ada foto dokumentasi yang diunggah untuk rapat ini.</strong>
+                <span>Unggah foto melalui tab &ldquo;Foto Rapat&rdquo; agar tampil otomatis di halaman ini.</span>
+              </div>
+            </div>
           </div>
+          ${renderFooterHtml()}
         </div>
       `
       : photos
@@ -149,13 +168,32 @@ export function buildBeritaAcaraHtml(data: BeritaAcaraData): string {
               p.uri.startsWith('http://') ||
               p.uri.startsWith('https://');
             return `
-              <div class="photo-box">
-                ${
-                  isDisplayable
-                    ? `<img src="${escapeHtml(p.uri)}" alt="Foto ${idx + 1}" />`
-                    : `<div class="photo-placeholder"><strong>Foto tidak tersedia untuk cetak</strong><span>${escapeHtml(p.caption || 'Unggah ulang foto agar sinkron lintas perangkat')}</span></div>`
-                }
-                <div class="photo-caption">Gambar ${idx + 1}. ${escapeHtml(p.caption || 'Dokumentasi kegiatan rapat')}${p.uploadedAt ? ` (${escapeHtml(p.uploadedAt)})` : ''}</div>
+              <div class="page">
+                <div>
+                  ${renderKopHtml()}
+                  <div class="doc-title">DOKUMENTASI KEGIATAN RAPAT</div>
+                  <table class="meta-table" style="margin-bottom: 12px;">
+                    <tr>
+                      <td class="label">Agenda</td>
+                      <td class="colon">:</td>
+                      <td>${escapeHtml(invitation.judul)}</td>
+                    </tr>
+                    <tr>
+                      <td class="label">Hari / Tanggal</td>
+                      <td class="colon">:</td>
+                      <td>${escapeHtml(invitation.tanggal || '-')} &nbsp;|&nbsp; <strong>Waktu:</strong> ${escapeHtml(invitation.waktu || '-')} &nbsp;|&nbsp; <strong>Tempat:</strong> ${escapeHtml(invitation.lokasi || '-')}</td>
+                    </tr>
+                  </table>
+                  <div class="photo-box">
+                    ${
+                      isDisplayable
+                        ? `<img src="${escapeHtml(p.uri)}" alt="Foto ${idx + 1}" style="width:100%;max-height:430px;object-fit:contain;" />`
+                        : `<div class="photo-placeholder"><strong>Foto tidak tersedia untuk cetak</strong><span>${escapeHtml(p.caption || 'Unggah ulang foto agar sinkron lintas perangkat')}</span></div>`
+                    }
+                    <div class="photo-caption">Gambar ${idx + 1}. ${escapeHtml(p.caption || 'Dokumentasi kegiatan rapat')}${p.uploadedAt ? ` (${escapeHtml(p.uploadedAt)})` : ''}</div>
+                  </div>
+                </div>
+                ${renderFooterHtml()}
               </div>
             `;
           })
@@ -506,7 +544,6 @@ export function buildBeritaAcaraHtml(data: BeritaAcaraData): string {
           <div>${escapeHtml(dekanSubtitle || 'Dekan Fakultas Teknologi dan Bisnis')}</div>
           <div class="sign-space"></div>
           <div class="sign-name">(${escapeHtml(dekanName)})</div>
-          <div class="sign-sub">Dekan</div>
         </div>
         <div class="sign-col">
           <div>Sidoarjo, ${escapeHtml(invitation.tanggal || '-')}</div>
@@ -514,36 +551,14 @@ export function buildBeritaAcaraHtml(data: BeritaAcaraData): string {
           <div>&nbsp;</div>
           <div class="sign-space"></div>
           <div class="sign-name">(${escapeHtml(pimpinanRapatLabel)})</div>
-          <div class="sign-sub">Pemimpin Rapat</div>
         </div>
       </div>
     </div>
     ${renderFooterHtml()}
   </div>
 
-  <!-- HALAMAN 2: DOKUMENTASI FOTO RAPAT -->
-  <div class="page">
-    <div>
-      ${renderKopHtml()}
-      <div class="doc-title">DOKUMENTASI KEGIATAN RAPAT</div>
-      <table class="meta-table" style="margin-bottom: 12px;">
-        <tr>
-          <td class="label">Agenda</td>
-          <td class="colon">:</td>
-          <td>${escapeHtml(invitation.judul)}</td>
-        </tr>
-        <tr>
-          <td class="label">Hari / Tanggal</td>
-          <td class="colon">:</td>
-          <td>${escapeHtml(invitation.tanggal || '-')} &nbsp;|&nbsp; <strong>Waktu:</strong> ${escapeHtml(invitation.waktu || '-')} &nbsp;|&nbsp; <strong>Tempat:</strong> ${escapeHtml(invitation.lokasi || '-')}</td>
-        </tr>
-      </table>
-      <div class="photo-grid">
-        ${photoBlocksHtml}
-      </div>
-    </div>
-    ${renderFooterHtml()}
-  </div>
+  <!-- HALAMAN DOKUMENTASI FOTO: 1 FOTO PER HALAMAN -->
+  ${photoPagesHtml}
 
   <!-- HALAMAN 3: DAFTAR HADIR RAPAT -->
   <div class="page">
