@@ -74,7 +74,24 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     const berjalan = items.filter((i) => i.status === 'Berjalan').length;
     const tidakSelesai = items.filter((i) => i.status === 'Tidak Selesai').length;
     const totalAnggaran = items.reduce((sum, i) => sum + (i.anggaran || 0), 0);
-    return { total, selesai, berjalan, tidakSelesai, totalAnggaran };
+    const anggaranTerserap = items
+      .filter((i) => i.status === 'Selesai')
+      .reduce((sum, i) => sum + (i.anggaran || 0), 0);
+    const pelaksanaanPct = total > 0 ? Math.round((selesai / total) * 100) : 0;
+    const serapanPct =
+      totalAnggaran > 0
+        ? Math.round((anggaranTerserap / totalAnggaran) * 100)
+        : 0;
+    return {
+      total,
+      selesai,
+      berjalan,
+      tidakSelesai,
+      totalAnggaran,
+      anggaranTerserap,
+      pelaksanaanPct,
+      serapanPct,
+    };
   }, [items]);
 
   const [page, setPage] = useState(1);
@@ -280,6 +297,82 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
             <Text style={styles.opexPillText}>OPEX</Text>
           </View>
         </View>
+
+        {/* Mobile Progress Bars: Pelaksanaan & Serapan Anggaran */}
+        {!isWebDesktop ? (
+          <Card style={styles.progressCard}>
+            <View style={styles.progressBlock}>
+              <View style={styles.progressHeaderRow}>
+                <View style={styles.progressLabelRow}>
+                  <Ionicons
+                    name="checkmark-done-circle-outline"
+                    size={16}
+                    color={colors.success}
+                  />
+                  <Text style={styles.progressTitle}>
+                    Progress Pelaksanaan
+                  </Text>
+                </View>
+                <Text style={[styles.progressPct, { color: colors.success }]}>
+                  {stats.pelaksanaanPct}%
+                </Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${stats.pelaksanaanPct}%`,
+                      backgroundColor: colors.success,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={styles.progressSub}>
+                {stats.selesai} dari {stats.total} program selesai
+                {stats.berjalan > 0 ? ` • ${stats.berjalan} berjalan` : ''}
+              </Text>
+            </View>
+
+            <View style={styles.progressDivider} />
+
+            <View style={styles.progressBlock}>
+              <View style={styles.progressHeaderRow}>
+                <View style={styles.progressLabelRow}>
+                  <Ionicons
+                    name="wallet-outline"
+                    size={16}
+                    color={colors.secondary}
+                  />
+                  <Text style={styles.progressTitle}>Serapan Anggaran</Text>
+                </View>
+                <Text style={[styles.progressPct, { color: colors.secondary }]}>
+                  {stats.serapanPct}%
+                </Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${stats.serapanPct}%`,
+                      backgroundColor: colors.secondary,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={styles.progressSub}>
+                {stats.anggaranTerserap > 0
+                  ? formatRupiah(stats.anggaranTerserap)
+                  : 'Rp 0'}{' '}
+                dari{' '}
+                {stats.totalAnggaran > 0
+                  ? formatRupiah(stats.totalAnggaran)
+                  : 'Rp 0'}
+              </Text>
+            </View>
+          </Card>
+        ) : null}
 
         {/* Search & Status Filters */}
         <View style={styles.searchWrap}>
@@ -780,6 +873,52 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  progressCard: {
+    gap: spacing.md,
+  },
+  progressBlock: {
+    gap: 6,
+  },
+  progressHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  progressLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  progressTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  progressPct: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  progressTrack: {
+    height: 9,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radius.full,
+  },
+  progressSub: {
+    fontSize: 11.5,
+    color: colors.textSecondary,
+  },
+  progressDivider: {
+    height: 1,
+    backgroundColor: colors.border,
   },
   searchWrap: {
     flexDirection: 'row',
