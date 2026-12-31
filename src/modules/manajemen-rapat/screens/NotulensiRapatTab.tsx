@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../../core/components/Card';
+import { DatePickerField } from '../../../core/components/DateTimePickerField';
 import { KeyboardModalWrapper } from '../../../core/components/KeyboardModalWrapper';
 import { PaginationBar } from '../../../core/components/PaginationBar';
 import { useConfirm } from '../../../core/confirmStore';
@@ -85,7 +86,7 @@ export function NotulensiRapatTab() {
     setEditingActionId(act.id);
     setActTugas(act.tugas);
     setActPic(act.penanggungJawab);
-    setActTenggat(act.tenggat);
+    setActTenggat(act.tenggat === '-' ? '' : act.tenggat);
     setActionModalVisible(true);
   };
 
@@ -593,12 +594,10 @@ export function NotulensiRapatTab() {
                 onChangeText={setActPic}
                 style={styles.input}
               />
-              <TextInput
-                placeholder="Tenggat Waktu (contoh: 15 Jan 2027)"
-                placeholderTextColor={colors.textMuted}
+              <DatePickerField
                 value={actTenggat}
-                onChangeText={setActTenggat}
-                style={styles.input}
+                placeholder="Pilih Tenggat Waktu"
+                onChange={setActTenggat}
               />
 
               <TouchableOpacity
