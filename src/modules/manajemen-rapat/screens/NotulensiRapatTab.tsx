@@ -18,7 +18,7 @@ import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
 import { MeetingDropdownPicker } from '../components/MeetingDropdownPicker';
 import { useManajemenRapat } from '../store';
-import type { NotulensiRow } from '../types';
+import type { ActionItem, NotulensiRow } from '../types';
 
 export function NotulensiRapatTab() {
   const { confirm } = useConfirm();
@@ -27,6 +27,9 @@ export function NotulensiRapatTab() {
     invitations,
     minutes,
     toggleActionItem,
+    addActionItem,
+    updateActionItem,
+    deleteActionItem,
     saveMinutesSummary,
     addNotulensiRow,
     updateNotulensiRow,
@@ -62,6 +65,66 @@ export function NotulensiRapatTab() {
   const [rowPembahasan, setRowPembahasan] = useState('');
   const [rowRencana, setRowRencana] = useState('');
   const [rowPic, setRowPic] = useState('');
+
+  // Modal Create / Edit Tindak Lanjut (Action Items)
+  const [actionModalVisible, setActionModalVisible] = useState(false);
+  const [editingActionId, setEditingActionId] = useState<string | null>(null);
+  const [actTugas, setActTugas] = useState('');
+  const [actPic, setActPic] = useState('');
+  const [actTenggat, setActTenggat] = useState('');
+
+  const openCreateActionModal = () => {
+    setEditingActionId(null);
+    setActTugas('');
+    setActPic('');
+    setActTenggat('');
+    setActionModalVisible(true);
+  };
+
+  const openEditActionModal = (act: ActionItem) => {
+    setEditingActionId(act.id);
+    setActTugas(act.tugas);
+    setActPic(act.penanggungJawab);
+    setActTenggat(act.tenggat);
+    setActionModalVisible(true);
+  };
+
+  const handleSaveAction = () => {
+    if (!currentMinutes) return;
+    if (!actTugas.trim()) {
+      Alert.alert('Validasi', 'Tugas / rencana tindak lanjut wajib diisi.');
+      return;
+    }
+    const payload = {
+      tugas: actTugas.trim(),
+      penanggungJawab: actPic.trim() || '-',
+      tenggat: actTenggat.trim() || '-',
+    };
+    if (editingActionId) {
+      updateActionItem(currentMinutes.id, editingActionId, payload);
+      showToast('Tindak lanjut diperbarui.', 'success');
+    } else {
+      addActionItem(currentMinutes.id, payload);
+      showToast('Tindak lanjut ditambahkan.', 'success');
+    }
+    setActionModalVisible(false);
+  };
+
+  const confirmDeleteAction = (act: ActionItem) => {
+    if (!currentMinutes) return;
+    confirm({
+      title: 'Hapus Tindak Lanjut?',
+      message: `Tindak lanjut "${act.tugas}" akan dihapus permanen.`,
+      confirmLabel: 'Ya, Hapus',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+      icon: 'trash-outline',
+      onConfirm: () => {
+        deleteActionItem(currentMinutes.id, act.id);
+        showToast('Tindak lanjut dihapus.', 'info');
+      },
+    });
+  };
 
   useEffect(() => {
     setNotulis(currentMinutes?.notulis ?? '');
@@ -349,35 +412,78 @@ export function NotulensiRapatTab() {
             </Card>
 
             <Card style={styles.card}>
-              <Text style={styles.cardTitle}>Tindak Lanjut (Action Items)</Text>
+              <View style={styles.headerRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>
+                    Tindak Lanjut (Action Items)
+                  </Text>
+                  <Text style={styles.metaText}>
+                    Daftar tugas, PIC, tenggat & status penyelesaian
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.addRowBtn}
+                  onPress={openCreateActionModal}
+                >
+                  <Ionicons name="add" size={16} color="#fff" />
+                  <Text style={styles.addRowBtnText}>Tambah</Text>
+                </TouchableOpacity>
+              </View>
               {currentMinutes.tindakLanjut.length === 0 ? (
-                <Text style={styles.emptyText}>Belum ada tindak lanjut.</Text>
+                <Text style={styles.emptyText}>
+                  Belum ada tindak lanjut. Ketuk "+ Tambah" untuk menambahkan
+                  action item baru.
+                </Text>
               ) : (
                 currentMinutes.tindakLanjut.map((act) => (
-                  <TouchableOpacity
-                    key={act.id}
-                    style={styles.actionItem}
-                    onPress={() => toggleActionItem(currentMinutes.id, act.id)}
-                  >
-                    <Ionicons
-                      name={act.selesai ? 'checkbox' : 'square-outline'}
-                      size={20}
-                      color={act.selesai ? colors.success : colors.textMuted}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={[
-                          styles.actionTitle,
-                          act.selesai && styles.actionDone,
-                        ]}
+                  <View key={act.id} style={styles.actionItem}>
+                    <TouchableOpacity
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+                      onPress={() => toggleActionItem(currentMinutes.id, act.id)}
+                      activeOpacity={0.75}
+                    >
+                      <Ionicons
+                        name={act.selesai ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={act.selesai ? colors.success : colors.textMuted}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[
+                            styles.actionTitle,
+                            act.selesai && styles.actionDone,
+                          ]}
+                        >
+                          {act.tugas}
+                        </Text>
+                        <Text style={styles.actionMeta}>
+                          PIC: {act.penanggungJawab} • Tenggat: {act.tenggat}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <TouchableOpacity
+                        onPress={() => openEditActionModal(act)}
+                        accessibilityLabel="Edit tindak lanjut"
                       >
-                        {act.tugas}
-                      </Text>
-                      <Text style={styles.actionMeta}>
-                        PIC: {act.penanggungJawab} • Tenggat: {act.tenggat}
-                      </Text>
+                        <Ionicons
+                          name="create-outline"
+                          size={18}
+                          color={colors.primary}
+                        />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => confirmDeleteAction(act)}
+                        accessibilityLabel="Hapus tindak lanjut"
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={colors.danger}
+                        />
+                      </TouchableOpacity>
                     </View>
-                  </TouchableOpacity>
+                  </View>
                 ))
               )}
             </Card>
@@ -440,6 +546,69 @@ export function NotulensiRapatTab() {
               <TouchableOpacity style={styles.saveBtn} onPress={handleSaveRow}>
                 <Text style={styles.saveBtnText}>
                   {editingRowId ? 'Simpan Perubahan' : 'Tambahkan ke Tabel'}
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </KeyboardModalWrapper>
+      </Modal>
+
+      {/* Modal Tambah / Edit Tindak Lanjut (Action Items) */}
+      <Modal
+        visible={actionModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActionModalVisible(false)}
+      >
+        <KeyboardModalWrapper style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingActionId
+                  ? 'Edit Tindak Lanjut'
+                  : 'Tambah Tindak Lanjut'}
+              </Text>
+              <TouchableOpacity onPress={() => setActionModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              contentContainerStyle={styles.formGap}
+              keyboardShouldPersistTaps="handled"
+            >
+              <TextInput
+                placeholder="Tugas / Rencana Tindak Lanjut *"
+                placeholderTextColor={colors.textMuted}
+                value={actTugas}
+                onChangeText={setActTugas}
+                multiline
+                numberOfLines={3}
+                style={[styles.input, styles.textArea]}
+              />
+              <TextInput
+                placeholder="PIC (Penanggung Jawab)"
+                placeholderTextColor={colors.textMuted}
+                value={actPic}
+                onChangeText={setActPic}
+                style={styles.input}
+              />
+              <TextInput
+                placeholder="Tenggat Waktu (contoh: 15 Jan 2027)"
+                placeholderTextColor={colors.textMuted}
+                value={actTenggat}
+                onChangeText={setActTenggat}
+                style={styles.input}
+              />
+
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleSaveAction}
+              >
+                <Text style={styles.saveBtnText}>
+                  {editingActionId
+                    ? 'Simpan Perubahan'
+                    : 'Tambahkan Tindak Lanjut'}
                 </Text>
               </TouchableOpacity>
             </ScrollView>

@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../core/firebase';
 import type {
+  ActionItem,
   AttendanceRecord,
   AttendanceStatus,
   InvitationAttachment,
@@ -63,6 +64,16 @@ interface ManajemenRapatContextValue {
   addPhoto: (meetingId: string, uri: string, caption: string) => void;
   deletePhoto: (photoId: string) => void;
   toggleActionItem: (minutesId: string, actionId: string) => void;
+  addActionItem: (
+    minutesId: string,
+    item: Omit<ActionItem, 'id' | 'selesai'>
+  ) => void;
+  updateActionItem: (
+    minutesId: string,
+    actionId: string,
+    patch: Partial<Omit<ActionItem, 'id'>>
+  ) => void;
+  deleteActionItem: (minutesId: string, actionId: string) => void;
   saveMinutesSummary: (
     meetingId: string,
     notulis: string,
@@ -543,6 +554,77 @@ export function ManajemenRapatProvider({
     }
   };
 
+  const addActionItem = (
+    minutesId: string,
+    item: Omit<ActionItem, 'id' | 'selesai'>
+  ) => {
+    const newAction: ActionItem = {
+      ...item,
+      id: `act-${Date.now()}`,
+      selesai: false,
+    };
+    let updatedActions: MeetingMinutes['tindakLanjut'] | null = null;
+
+    setMinutes((prev) =>
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        updatedActions = [...m.tindakLanjut, newAction];
+        return { ...m, tindakLanjut: updatedActions, updatedAt: 'Baru saja' };
+      })
+    );
+
+    if (isFirebaseConfigured && db && updatedActions) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tindakLanjut: updatedActions,
+        updatedAt: 'Baru saja',
+      }).catch((err) => setSyncError(err.message));
+    }
+  };
+
+  const updateActionItem = (
+    minutesId: string,
+    actionId: string,
+    patch: Partial<Omit<ActionItem, 'id'>>
+  ) => {
+    let updatedActions: MeetingMinutes['tindakLanjut'] | null = null;
+
+    setMinutes((prev) =>
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        updatedActions = m.tindakLanjut.map((act) =>
+          act.id === actionId ? { ...act, ...patch } : act
+        );
+        return { ...m, tindakLanjut: updatedActions, updatedAt: 'Baru saja' };
+      })
+    );
+
+    if (isFirebaseConfigured && db && updatedActions) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tindakLanjut: updatedActions,
+        updatedAt: 'Baru saja',
+      }).catch((err) => setSyncError(err.message));
+    }
+  };
+
+  const deleteActionItem = (minutesId: string, actionId: string) => {
+    let updatedActions: MeetingMinutes['tindakLanjut'] | null = null;
+
+    setMinutes((prev) =>
+      prev.map((m) => {
+        if (m.id !== minutesId) return m;
+        updatedActions = m.tindakLanjut.filter((act) => act.id !== actionId);
+        return { ...m, tindakLanjut: updatedActions, updatedAt: 'Baru saja' };
+      })
+    );
+
+    if (isFirebaseConfigured && db && updatedActions) {
+      updateDoc(doc(db, COLLECTIONS.minutes, minutesId), {
+        tindakLanjut: updatedActions,
+        updatedAt: 'Baru saja',
+      }).catch((err) => setSyncError(err.message));
+    }
+  };
+
   const saveMinutesSummary = (
     meetingId: string,
     notulis: string,
@@ -693,6 +775,9 @@ export function ManajemenRapatProvider({
         addPhoto,
         deletePhoto,
         toggleActionItem,
+        addActionItem,
+        updateActionItem,
+        deleteActionItem,
         saveMinutesSummary,
         addNotulensiRow,
         updateNotulensiRow,
