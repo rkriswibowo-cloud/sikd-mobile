@@ -23,6 +23,7 @@ import { useResponsive } from '../core/useResponsive';
 import { VisiMisiProvider } from '../core/visiMisiStore';
 import { registerModules } from '../modules';
 import { ManajemenRapatProvider } from '../modules/manajemen-rapat/store';
+import { MasterDataProvider } from '../modules/master-data/store';
 import { ProgramKerjaProvider } from '../modules/program-kerja/store';
 import { DashboardScreen } from './DashboardScreen';
 import { LoginScreen } from './LoginScreen';
@@ -240,6 +241,7 @@ function AppShellContent() {
     <VisiMisiProvider>
       <ManajemenRapatProvider>
         <ProgramKerjaProvider>
+          <MasterDataProvider>
         <SafeAreaView
           style={styles.safeArea}
           edges={['top', 'bottom', 'left', 'right']}
@@ -478,6 +480,7 @@ function AppShellContent() {
           </View>
         </View>
         </SafeAreaView>
+          </MasterDataProvider>
         </ProgramKerjaProvider>
       </ManajemenRapatProvider>
     </VisiMisiProvider>
