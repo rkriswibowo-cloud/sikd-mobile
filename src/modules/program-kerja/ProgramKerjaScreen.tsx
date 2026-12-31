@@ -25,6 +25,7 @@ import {
   BULAN_OPTIONS,
   STATUS_OPTIONS,
   formatRupiah,
+  getRealisasiItem,
   type JenisAnggaran,
   type ProgramKerjaItem,
   type ProgramKerjaStatus,
@@ -65,6 +66,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
   const [jenisAnggaran, setJenisAnggaran] = useState<JenisAnggaran>('OPEX');
   const [bulan, setBulan] = useState<string>('September');
   const [anggaranText, setAnggaranText] = useState('');
+  const [realisasiText, setRealisasiText] = useState('');
   const [keterangan, setKeterangan] = useState('');
   const [status, setStatus] = useState<ProgramKerjaStatus>('Berjalan');
 
@@ -74,13 +76,15 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     const berjalan = items.filter((i) => i.status === 'Berjalan').length;
     const tidakSelesai = items.filter((i) => i.status === 'Tidak Selesai').length;
     const totalAnggaran = items.reduce((sum, i) => sum + (i.anggaran || 0), 0);
-    const anggaranTerserap = items
-      .filter((i) => i.status === 'Selesai')
-      .reduce((sum, i) => sum + (i.anggaran || 0), 0);
+    const anggaranTerserap = items.reduce(
+      (sum, i) => sum + getRealisasiItem(i),
+      0
+    );
+    const sisaAnggaran = Math.max(0, totalAnggaran - anggaranTerserap);
     const pelaksanaanPct = total > 0 ? Math.round((selesai / total) * 100) : 0;
     const serapanPct =
       totalAnggaran > 0
-        ? Math.round((anggaranTerserap / totalAnggaran) * 100)
+        ? Math.min(100, Math.round((anggaranTerserap / totalAnggaran) * 100))
         : 0;
     return {
       total,
@@ -89,6 +93,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
       tidakSelesai,
       totalAnggaran,
       anggaranTerserap,
+      sisaAnggaran,
       pelaksanaanPct,
       serapanPct,
     };
@@ -130,6 +135,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     setJenisAnggaran('OPEX');
     setBulan('September');
     setAnggaranText('');
+    setRealisasiText('');
     setKeterangan('');
     setStatus('Berjalan');
     setModalVisible(true);
@@ -142,6 +148,8 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     setJenisAnggaran(item.jenisAnggaran);
     setBulan(item.bulan);
     setAnggaranText(item.anggaran > 0 ? String(item.anggaran) : '');
+    const currentRealisasi = getRealisasiItem(item);
+    setRealisasiText(currentRealisasi > 0 ? String(currentRealisasi) : '');
     setKeterangan(item.keterangan);
     setStatus(item.status);
     setModalVisible(true);
@@ -154,12 +162,14 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     }
 
     const numericAnggaran = Number(anggaranText.replace(/[^0-9]/g, '')) || 0;
+    const numericRealisasi = Number(realisasiText.replace(/[^0-9]/g, '')) || 0;
     const payload = {
       unit: unit.trim() || 'Dekan FTB',
       namaProgram: namaProgram.trim(),
       jenisAnggaran,
       bulan,
       anggaran: numericAnggaran,
+      realisasiAnggaran: numericRealisasi,
       keterangan: keterangan.trim(),
       status,
     };
@@ -369,6 +379,9 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
                 {stats.totalAnggaran > 0
                   ? formatRupiah(stats.totalAnggaran)
                   : 'Rp 0'}
+                {stats.totalAnggaran > 0
+                  ? ` • Sisa: ${stats.sisaAnggaran > 0 ? formatRupiah(stats.sisaAnggaran) : 'Rp 0'}`
+                  : ''}
               </Text>
             </View>
           </Card>
@@ -497,6 +510,45 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
                     </Text>
                   </View>
                 </View>
+
+                {item.anggaran > 0 ? (() => {
+                  const realisasi = getRealisasiItem(item);
+                  const pct = Math.min(
+                    100,
+                    Math.round((realisasi / item.anggaran) * 100)
+                  );
+                  const barColor =
+                    pct >= 100
+                      ? colors.success
+                      : pct > 0
+                        ? colors.secondary
+                        : colors.textMuted;
+                  return (
+                    <View style={styles.cardRealisasiWrap}>
+                      <View style={styles.cardRealisasiHeader}>
+                        <Text style={styles.cardRealisasiLabel}>
+                          Realisasi:{' '}
+                          <Text style={styles.cardRealisasiValue}>
+                            {realisasi > 0 ? formatRupiah(realisasi) : 'Rp 0'}
+                          </Text>
+                        </Text>
+                        <Text
+                          style={[styles.cardRealisasiPct, { color: barColor }]}
+                        >
+                          {pct}%
+                        </Text>
+                      </View>
+                      <View style={styles.cardRealisasiTrack}>
+                        <View
+                          style={[
+                            styles.cardRealisasiFill,
+                            { width: `${pct}%`, backgroundColor: barColor },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })() : null}
 
                 {item.keterangan ? (
                   <View style={styles.ketBox}>
@@ -692,6 +744,56 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
                 keyboardType="numeric"
                 style={styles.input}
               />
+
+              {(() => {
+                const pagu = Number(anggaranText.replace(/[^0-9]/g, '')) || 0;
+                const real = Number(realisasiText.replace(/[^0-9]/g, '')) || 0;
+                const pct =
+                  pagu > 0 ? Math.min(100, Math.round((real / pagu) * 100)) : 0;
+                const sisa = Math.max(0, pagu - real);
+                return (
+                  <View style={{ gap: 6 }}>
+                    <View style={styles.realisasiHeaderRow}>
+                      <Text style={styles.fieldLabel}>
+                        Realisasi Anggaran (Rp)
+                      </Text>
+                      {pagu > 0 ? (
+                        <View style={styles.presetRow}>
+                          {[0, 50, 100].map((p) => (
+                            <TouchableOpacity
+                              key={p}
+                              style={styles.presetChip}
+                              onPress={() =>
+                                setRealisasiText(
+                                  p === 0
+                                    ? '0'
+                                    : String(Math.round((pagu * p) / 100))
+                                )
+                              }
+                            >
+                              <Text style={styles.presetChipText}>{p}%</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                    <TextInput
+                      value={realisasiText}
+                      onChangeText={setRealisasiText}
+                      placeholder="Jumlah anggaran yang sudah terserap"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="numeric"
+                      style={styles.input}
+                    />
+                    {pagu > 0 ? (
+                      <Text style={styles.realisasiHint}>
+                        Serapan: {pct}% • Sisa:{' '}
+                        {sisa > 0 ? formatRupiah(sisa) : 'Rp 0'}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })()}
 
               <Text style={styles.fieldLabel}>Keterangan / Rincian</Text>
               <TextInput
@@ -919,6 +1021,69 @@ const styles = StyleSheet.create({
   progressDivider: {
     height: 1,
     backgroundColor: colors.border,
+  },
+  cardRealisasiWrap: {
+    gap: 4,
+    paddingTop: 2,
+  },
+  cardRealisasiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  cardRealisasiLabel: {
+    fontSize: 11.5,
+    color: colors.textSecondary,
+  },
+  cardRealisasiValue: {
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  cardRealisasiPct: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  cardRealisasiTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardRealisasiFill: {
+    height: '100%',
+    borderRadius: radius.full,
+  },
+  realisasiHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  presetChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  presetChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  realisasiHint: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
   searchWrap: {
     flexDirection: 'row',

@@ -10,6 +10,7 @@ export interface ProgramKerjaItem {
   jenisAnggaran: JenisAnggaran;
   bulan: string;
   anggaran: number;
+  realisasiAnggaran?: number;
   keterangan: string;
   status: ProgramKerjaStatus;
   createdAt?: number;
@@ -40,4 +41,11 @@ export const STATUS_OPTIONS: ProgramKerjaStatus[] = [
 export function formatRupiah(amount: number): string {
   if (!amount || amount <= 0) return '-';
   return `Rp ${amount.toLocaleString('id-ID')}`;
+}
+
+export function getRealisasiItem(item: ProgramKerjaItem): number {
+  if (typeof item.realisasiAnggaran === 'number') {
+    return Math.max(0, item.realisasiAnggaran);
+  }
+  return item.status === 'Selesai' ? Math.max(0, item.anggaran || 0) : 0;
 }
