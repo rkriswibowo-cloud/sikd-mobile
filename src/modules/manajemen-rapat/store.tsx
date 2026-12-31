@@ -257,6 +257,71 @@ const initialMinutes: MeetingMinutes[] = [
   },
 ];
 
+const MONTH_MAP_ID: Record<string, number> = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  mei: 4,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  agu: 7,
+  agt: 7,
+  aug: 7,
+  sep: 8,
+  okt: 9,
+  oct: 9,
+  nov: 10,
+  des: 11,
+  dec: 11,
+};
+
+function parseMeetingSortTimestamp(tanggal: string): number {
+  const s = (tanggal || '').trim();
+  // Format: "07 Mar 2026" or "07 Maret 2026"
+  const idMatch = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (idMatch) {
+    const day = parseInt(idMatch[1], 10);
+    const monthKey = idMatch[2].toLowerCase().slice(0, 3);
+    const year = parseInt(idMatch[3], 10);
+    const monthIdx = MONTH_MAP_ID[monthKey];
+    if (monthIdx !== undefined && day >= 1 && day <= 31) {
+      return new Date(year, monthIdx, day).getTime();
+    }
+  }
+  // Format: "2026-03-07"
+  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const monthIdx = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
+    return new Date(year, monthIdx, day).getTime();
+  }
+  // Format: "07/03/2026" or "07-03-2026"
+  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const day = parseInt(dmyMatch[1], 10);
+    const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+    const year = parseInt(dmyMatch[3], 10);
+    return new Date(year, monthIdx, day).getTime();
+  }
+  const fallback = Date.parse(s);
+  return Number.isNaN(fallback) ? Number.MAX_SAFE_INTEGER : fallback;
+}
+
+function sortInvitationsByDate(
+  items: MeetingInvitation[]
+): MeetingInvitation[] {
+  return [...items].sort((a, b) => {
+    const diff =
+      parseMeetingSortTimestamp(a.tanggal) -
+      parseMeetingSortTimestamp(b.tanggal);
+    if (diff !== 0) return diff;
+    return (a.waktu || '').localeCompare(b.waktu || '');
+  });
+}
+
 const ManajemenRapatContext = createContext<ManajemenRapatContextValue | null>(
   null
 );
@@ -267,7 +332,7 @@ export function ManajemenRapatProvider({
   children: React.ReactNode;
 }) {
   const [invitations, setInvitations] = useState<MeetingInvitation[]>(
-    isFirebaseConfigured ? [] : initialInvitations
+    isFirebaseConfigured ? [] : sortInvitationsByDate(initialInvitations)
   );
   const [attendance, setAttendance] = useState<AttendanceRecord[]>(
     isFirebaseConfigured ? [] : initialAttendance
@@ -342,7 +407,7 @@ export function ManajemenRapatProvider({
           ...(d.data() as Omit<MeetingInvitation, 'id'>),
           id: d.id,
         }));
-        setInvitations(rows);
+        setInvitations(sortInvitationsByDate(rows));
         setIsLoading(false);
         setSyncError(null);
       },
@@ -400,7 +465,7 @@ export function ManajemenRapatProvider({
   const addInvitation = (input: Omit<MeetingInvitation, 'id'>) => {
     const id = `rapat-${Date.now()}`;
     const newItem: MeetingInvitation = { ...input, id };
-    setInvitations((prev) => [newItem, ...prev]);
+    setInvitations((prev) => sortInvitationsByDate([newItem, ...prev]));
 
     if (isFirebaseConfigured && db) {
       setDoc(
@@ -415,7 +480,9 @@ export function ManajemenRapatProvider({
     patch: Partial<Omit<MeetingInvitation, 'id'>>
   ) => {
     setInvitations((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+      sortInvitationsByDate(
+        prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+      )
     );
 
     if (isFirebaseConfigured && db) {
