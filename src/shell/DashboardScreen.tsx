@@ -17,31 +17,102 @@ import { useToast } from '../core/toastStore';
 import { useResponsive } from '../core/useResponsive';
 import { useVisiMisi } from '../core/visiMisiStore';
 import { useManajemenRapat } from '../modules/manajemen-rapat/store';
+import { useProgramKerja } from '../modules/program-kerja/store';
 
 const campusHeroImg = require('../../assets/campus-hero.png');
 const batikKawungOverlayImg = require('../../assets/batik-kawung-overlay.png');
+
+const NOTIF_MONTH_MAP: Record<string, number> = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  mei: 4,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  agu: 7,
+  agt: 7,
+  aug: 7,
+  sep: 8,
+  okt: 9,
+  oct: 9,
+  nov: 10,
+  des: 11,
+  dec: 11,
+};
+
+function parseNotifDate(value: string): Date | null {
+  const s = (value || '').trim();
+  if (!s || s === '-') return null;
+  const idMatch = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (idMatch) {
+    const day = parseInt(idMatch[1], 10);
+    const mIdx = NOTIF_MONTH_MAP[idMatch[2].toLowerCase().slice(0, 3)];
+    const year = parseInt(idMatch[3], 10);
+    if (mIdx !== undefined && day >= 1 && day <= 31) {
+      return new Date(year, mIdx, day);
+    }
+  }
+  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (isoMatch) {
+    return new Date(
+      parseInt(isoMatch[1], 10),
+      parseInt(isoMatch[2], 10) - 1,
+      parseInt(isoMatch[3], 10)
+    );
+  }
+  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    return new Date(
+      parseInt(dmyMatch[3], 10),
+      parseInt(dmyMatch[2], 10) - 1,
+      parseInt(dmyMatch[1], 10)
+    );
+  }
+  return null;
+}
+
+function isPastDate(value: string): boolean {
+  const d = parseNotifDate(value);
+  if (!d) return false;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return d.getTime() < todayStart.getTime();
+}
 
 interface DashboardScreenProps {
   modules: AppModule[];
   onOpenModule: (moduleId: string, subMenuId?: string) => void;
   onOpenModulesCatalog: () => void;
+  readNotifIds?: Record<string, boolean>;
+  onMarkNotifRead?: (id: string) => void;
+  onMarkAllNotifsRead?: (ids: string[]) => void;
 }
+
+type NotifCategory = 'rapat' | 'tindak-lanjut' | 'proker';
 
 interface DashboardNotification {
   id: string;
+  category: NotifCategory;
+  priority: number;
   title: string;
   subtitle: string;
   tag: string;
   icon: keyof typeof Ionicons.glyphMap;
   toneColor: string;
   toneBg: string;
-  targetSubMenu: 'undangan' | 'notulensi';
+  targetModule: 'manajemen-rapat' | 'program-kerja';
+  targetSubMenu?: 'undangan' | 'notulensi';
 }
 
 export function DashboardScreen({
   modules,
   onOpenModule,
   onOpenModulesCatalog,
+  readNotifIds = {},
+  onMarkNotifRead,
+  onMarkAllNotifsRead,
 }: DashboardScreenProps) {
   const { user, logout } = useAuth();
   const { confirm } = useConfirm();
@@ -49,48 +120,110 @@ export function DashboardScreen({
   const { isWebDesktop } = useResponsive();
   const { visiMisi } = useVisiMisi();
   const { invitations, attendance, photos, minutes } = useManajemenRapat();
+  const { items: programKerjaItems } = useProgramKerja();
   const [visiModalVisible, setVisiModalVisible] = useState(false);
   const [notifModalVisible, setNotifModalVisible] = useState(false);
-  const [readNotifIds, setReadNotifIds] = useState<Record<string, boolean>>({});
+  const [notifFilter, setNotifFilter] = useState<'semua' | NotifCategory>(
+    'semua'
+  );
   const [mobileFilter, setMobileFilter] = useState<string>('semua');
 
   const notifications = useMemo<DashboardNotification[]>(() => {
     const items: DashboardNotification[] = [];
 
+    // 1. Rapat Berlangsung & Terjadwal
     invitations
-      .filter((inv) => inv.status === 'Berlangsung' || inv.status === 'Terjadwal')
+      .filter(
+        (inv) => inv.status === 'Berlangsung' || inv.status === 'Terjadwal'
+      )
       .forEach((inv) => {
+        const isLive = inv.status === 'Berlangsung';
         items.push({
           id: `inv-${inv.id}-${inv.status}`,
+          category: 'rapat',
+          priority: isLive ? 1 : 2,
           title: inv.judul,
           subtitle: `${inv.tanggal} • ${inv.waktu} • ${inv.lokasi}`,
-          tag: inv.status === 'Berlangsung' ? 'Sedang Berlangsung' : 'Rapat Terjadwal',
+          tag: isLive ? 'Sedang Berlangsung' : 'Rapat Terjadwal',
           icon: 'calendar-outline',
-          toneColor: inv.status === 'Berlangsung' ? colors.warning : colors.primary,
-          toneBg: inv.status === 'Berlangsung' ? colors.warningBg : colors.primaryLight,
+          toneColor: isLive ? colors.warning : colors.primary,
+          toneBg: isLive ? colors.warningBg : colors.primaryLight,
+          targetModule: 'manajemen-rapat',
           targetSubMenu: 'undangan',
         });
       });
 
+    // 2. Notulensi: Tindak Lanjut (Action Items) & Tabel Notulensi yang belum selesai
     minutes.forEach((m) => {
       m.tindakLanjut
         .filter((act) => !act.selesai)
         .forEach((act) => {
+          const overdue = isPastDate(act.tenggat);
           items.push({
             id: `act-${m.id}-${act.id}`,
+            category: 'tindak-lanjut',
+            priority: overdue ? 0 : 2,
             title: act.tugas,
-            subtitle: `PIC: ${act.penanggungJawab} • Tenggat: ${act.tenggat}`,
-            tag: 'Tindak Lanjut',
-            icon: 'checkbox-outline',
-            toneColor: colors.secondary,
-            toneBg: colors.secondaryLight,
+            subtitle: `PIC: ${act.penanggungJawab || '-'} • Tenggat: ${act.tenggat || '-'}`,
+            tag: overdue ? 'Lewat Tenggat' : 'Tindak Lanjut',
+            icon: overdue ? 'alert-circle-outline' : 'checkbox-outline',
+            toneColor: overdue ? colors.danger : colors.secondary,
+            toneBg: overdue ? colors.dangerBg : colors.secondaryLight,
+            targetModule: 'manajemen-rapat',
+            targetSubMenu: 'notulensi',
+          });
+        });
+
+      (m.tabelNotulensi ?? [])
+        .filter((row) => !row.selesai)
+        .forEach((row) => {
+          items.push({
+            id: `row-${m.id}-${row.id}`,
+            category: 'tindak-lanjut',
+            priority: 3,
+            title: row.agenda,
+            subtitle: `PIC: ${row.pic || '-'} • ${row.rencanaTindakLanjut || row.pembahasan}`,
+            tag: 'Tabel Notulensi',
+            icon: 'document-text-outline',
+            toneColor: colors.primary,
+            toneBg: colors.primaryLight,
+            targetModule: 'manajemen-rapat',
             targetSubMenu: 'notulensi',
           });
         });
     });
 
-    return items;
-  }, [invitations, minutes]);
+    // 3. Program Kerja yang Berjalan atau Tidak Selesai
+    programKerjaItems
+      .filter(
+        (pk) => pk.status === 'Tidak Selesai' || pk.status === 'Berjalan'
+      )
+      .forEach((pk) => {
+        const failed = pk.status === 'Tidak Selesai';
+        items.push({
+          id: `pk-${pk.id}-${pk.status}`,
+          category: 'proker',
+          priority: failed ? 1 : 4,
+          title: pk.namaProgram,
+          subtitle: `${pk.unit} • Bulan: ${pk.bulan} • Status: ${pk.status}`,
+          tag: failed ? 'Proker Tidak Selesai' : 'Proker Berjalan',
+          icon: failed ? 'warning-outline' : 'briefcase-outline',
+          toneColor: failed ? colors.danger : colors.warning,
+          toneBg: failed ? colors.dangerBg : colors.warningBg,
+          targetModule: 'program-kerja',
+        });
+      });
+
+    return items.sort((a, b) => a.priority - b.priority);
+  }, [invitations, minutes, programKerjaItems]);
+
+  const filteredNotifications = useMemo(
+    () =>
+      notifFilter === 'semua'
+        ? notifications
+        : notifications.filter((n) => n.category === notifFilter),
+    [notifications, notifFilter]
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !readNotifIds[n.id]).length,
@@ -98,17 +231,13 @@ export function DashboardScreen({
   );
 
   const handleOpenNotification = (item: DashboardNotification) => {
-    setReadNotifIds((prev) => ({ ...prev, [item.id]: true }));
+    onMarkNotifRead?.(item.id);
     setNotifModalVisible(false);
-    onOpenModule('manajemen-rapat', item.targetSubMenu);
+    onOpenModule(item.targetModule, item.targetSubMenu);
   };
 
   const handleMarkAllRead = () => {
-    const next: Record<string, boolean> = {};
-    notifications.forEach((n) => {
-      next[n.id] = true;
-    });
-    setReadNotifIds(next);
+    onMarkAllNotifsRead?.(notifications.map((n) => n.id));
     showToast('Semua notifikasi ditandai sudah dibaca.', 'success');
   };
 
@@ -874,11 +1003,58 @@ export function DashboardScreen({
               </View>
             </View>
 
+            {/* Category filter chips */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.notifFilterRow}
+            >
+              {[
+                { id: 'semua' as const, label: 'Semua', count: notifications.length },
+                {
+                  id: 'rapat' as const,
+                  label: 'Rapat',
+                  count: notifications.filter((n) => n.category === 'rapat').length,
+                },
+                {
+                  id: 'tindak-lanjut' as const,
+                  label: 'Tindak Lanjut',
+                  count: notifications.filter((n) => n.category === 'tindak-lanjut').length,
+                },
+                {
+                  id: 'proker' as const,
+                  label: 'Proker',
+                  count: notifications.filter((n) => n.category === 'proker').length,
+                },
+              ].map((chip) => {
+                const active = notifFilter === chip.id;
+                return (
+                  <TouchableOpacity
+                    key={chip.id}
+                    style={[
+                      styles.notifFilterChip,
+                      active && styles.notifFilterChipActive,
+                    ]}
+                    onPress={() => setNotifFilter(chip.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.notifFilterText,
+                        active && styles.notifFilterTextActive,
+                      ]}
+                    >
+                      {chip.label} ({chip.count})
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
             <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ gap: spacing.sm, paddingBottom: 16 }}
             >
-              {notifications.length === 0 ? (
+              {filteredNotifications.length === 0 ? (
                 <View style={styles.notifEmptyWrap}>
                   <Ionicons
                     name="notifications-off-outline"
@@ -887,11 +1063,13 @@ export function DashboardScreen({
                   />
                   <Text style={styles.notifEmptyTitle}>Tidak Ada Notifikasi</Text>
                   <Text style={styles.notifEmptySub}>
-                    Semua jadwal rapat dan rencana tindak lanjut sudah selesai.
+                    {notifFilter === 'semua'
+                      ? 'Semua jadwal rapat, tindak lanjut, dan program kerja sudah selesai.'
+                      : 'Tidak ada item aktif pada kategori ini.'}
                   </Text>
                 </View>
               ) : (
-                notifications.map((item) => {
+                filteredNotifications.map((item) => {
                   const isUnread = !readNotifIds[item.id];
                   return (
                     <TouchableOpacity
@@ -1024,6 +1202,31 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.secondary,
+  },
+  notifFilterRow: {
+    gap: 6,
+    paddingBottom: spacing.sm,
+  },
+  notifFilterChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  notifFilterChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  notifFilterText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  notifFilterTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   markReadText: {
     fontSize: 12,

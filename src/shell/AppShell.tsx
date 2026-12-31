@@ -58,6 +58,64 @@ function AppShellContent() {
   const [splashDone, setSplashDone] = useState(false);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
   const [shellTab, setShellTab] = useState<ShellTab>('home');
+  const [readNotifIds, setReadNotifIds] = useState<Record<string, boolean>>(
+    () => {
+      try {
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.localStorage !== 'undefined'
+        ) {
+          const raw = window.localStorage.getItem('sikd_read_notif_ids');
+          if (raw) return JSON.parse(raw) as Record<string, boolean>;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return {};
+    }
+  );
+  const handleMarkNotifRead = useCallback((id: string) => {
+    setReadNotifIds((prev) => {
+      if (prev[id]) return prev;
+      const next = { ...prev, [id]: true };
+      try {
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.localStorage !== 'undefined'
+        ) {
+          window.localStorage.setItem(
+            'sikd_read_notif_ids',
+            JSON.stringify(next)
+          );
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+  const handleMarkAllNotifsRead = useCallback((ids: string[]) => {
+    setReadNotifIds((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => {
+        next[id] = true;
+      });
+      try {
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.localStorage !== 'undefined'
+        ) {
+          window.localStorage.setItem(
+            'sikd_read_notif_ids',
+            JSON.stringify(next)
+          );
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const enabledModules = useMemo(() => moduleRegistry.getEnabledModules(), []);
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
@@ -418,6 +476,9 @@ function AppShellContent() {
                   modules={enabledModules}
                   onOpenModule={openModule}
                   onOpenModulesCatalog={() => switchShellTab('modules')}
+                  readNotifIds={readNotifIds}
+                  onMarkNotifRead={handleMarkNotifRead}
+                  onMarkAllNotifsRead={handleMarkAllNotifsRead}
                 />
               ) : shellTab === 'modules' ? (
                 renderModulesTab()
