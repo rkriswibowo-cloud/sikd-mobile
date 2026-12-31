@@ -102,7 +102,7 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
   } = useMonitoringProdi();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
 
   const [mainTab, setMainTab] = useState<MainTab>('prodi');
   const [selectedProdiId, setSelectedProdiId] = useState<string | null>(null);
@@ -771,7 +771,12 @@ function MonitoringProdiContent({ onNavigateBack }: ModuleScreenProps) {
                     key={p.id}
                     style={{
                       ...styles.prodiCard,
-                      ...(isWebDesktop ? { width: '48.8%' } : {}),
+                      ...(isWebDesktop
+                        ? {
+                            width: isWebTwoCol ? '48.5%' : '100%',
+                            flexGrow: 1,
+                          }
+                        : {}),
                       backgroundColor: isLamemba ? '#FEF9E3' : '#EBF3FD',
                       borderWidth: 1.2,
                       borderColor: isLamemba ? '#F5C84B' : '#B6D4F8',

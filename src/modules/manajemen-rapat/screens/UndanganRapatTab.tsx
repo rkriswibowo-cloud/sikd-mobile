@@ -61,7 +61,7 @@ const statusChoices: MeetingStatus[] = [
 export function UndanganRapatTab() {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
   const {
     invitations,
     attendance,
@@ -428,7 +428,13 @@ export function UndanganRapatTab() {
               <Card
                 key={item.id}
                 style={
-                  isWebDesktop ? { ...styles.card, width: '48.8%' } : styles.card
+                  isWebDesktop
+                    ? {
+                        ...styles.card,
+                        width: isWebTwoCol ? '48.5%' : '100%',
+                        flexGrow: 1,
+                      }
+                    : styles.card
                 }
               >
               <TouchableOpacity

@@ -95,7 +95,7 @@ function RenstraFakultasContent({ onNavigateBack }: ModuleScreenProps) {
   } = useRenstra();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
 
   const [previewAttachment, setPreviewAttachment] =
     useState<InvitationAttachment | null>(null);
@@ -368,7 +368,11 @@ function RenstraFakultasContent({ onNavigateBack }: ModuleScreenProps) {
                 key={item.id}
                 style={
                   isWebDesktop
-                    ? { ...styles.docCard, width: '48.8%' }
+                    ? {
+                        ...styles.docCard,
+                        width: isWebTwoCol ? '48.5%' : '100%',
+                        flexGrow: 1,
+                      }
                     : styles.docCard
                 }
               >

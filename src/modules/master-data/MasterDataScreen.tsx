@@ -44,7 +44,7 @@ export function MasterDataScreen({
 }: ModuleScreenProps) {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
   const {
     dosenList,
     jabatanList,
@@ -355,7 +355,11 @@ export function MasterDataScreen({
                   key={item.id}
                   style={
                     isWebDesktop
-                      ? { ...styles.dosenCard, width: '48.8%' }
+                      ? {
+                          ...styles.dosenCard,
+                          width: isWebTwoCol ? '48.5%' : '100%',
+                          flexGrow: 1,
+                        }
                       : styles.dosenCard
                   }
                 >
@@ -440,7 +444,11 @@ export function MasterDataScreen({
                 key={item.id}
                 style={
                   isWebDesktop
-                    ? { ...styles.jabCard, width: '48.8%' }
+                    ? {
+                        ...styles.jabCard,
+                        width: isWebTwoCol ? '48.5%' : '100%',
+                        flexGrow: 1,
+                      }
                     : styles.jabCard
                 }
               >
@@ -681,9 +689,9 @@ const styles = StyleSheet.create({
   },
   tabBarDesktop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.xs,
-    marginLeft: spacing.md,
   },
   tabItem: {
     flexDirection: 'row',

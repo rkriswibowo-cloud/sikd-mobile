@@ -26,7 +26,7 @@ import type { MeetingPhoto } from '../types';
 export function FotoRapatTab() {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
   const { invitations, photos, addPhoto, deletePhoto } = useManajemenRapat();
 
   const [selectedMeetingId, setSelectedMeetingId] = useState(
@@ -200,7 +200,11 @@ export function FotoRapatTab() {
                 key={photo.id}
                 style={
                   isWebDesktop
-                    ? { ...styles.photoCard, width: '48.8%' }
+                    ? {
+                        ...styles.photoCard,
+                        width: isWebTwoCol ? '48.5%' : '100%',
+                        flexGrow: 1,
+                      }
                     : styles.photoCard
                 }
               >

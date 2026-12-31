@@ -176,9 +176,9 @@ const styles = StyleSheet.create({
   },
   tabBarDesktop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.xs,
-    marginLeft: spacing.md,
   },
   tabItem: {
     flexDirection: 'row',

@@ -53,7 +53,8 @@ function AppShellContent() {
   const { user, isAuthLoading, logout } = useAuth();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { width, isWebDesktop, isWebTwoCol, isWebUltraWide, sidebarWidth } =
+    useResponsive();
 
   const [splashDone, setSplashDone] = useState(false);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
@@ -187,7 +188,11 @@ function AppShellContent() {
             accentColor={mod.accentColor}
             style={
               isWebDesktop
-                ? { ...styles.modCard, width: '48.8%' }
+                ? {
+                    ...styles.modCard,
+                    width: isWebTwoCol ? '48.5%' : '100%',
+                    flexGrow: 1,
+                  }
                 : styles.modCard
             }
           >
@@ -198,7 +203,7 @@ function AppShellContent() {
               <View style={styles.modIcon}>
                 <Ionicons name={mod.icon} size={22} color={mod.accentColor} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.modTitle}>{mod.title}</Text>
                 <Text style={styles.modDesc}>{mod.subtitle}</Text>
               </View>
@@ -217,7 +222,11 @@ function AppShellContent() {
             key={up.title}
             style={
               isWebDesktop
-                ? { ...styles.modCard, width: '32%' }
+                ? {
+                    ...styles.modCard,
+                    width: isWebTwoCol ? '48.5%' : '100%',
+                    flexGrow: 1,
+                  }
                 : styles.modCard
             }
           >
@@ -307,7 +316,7 @@ function AppShellContent() {
         <View style={[styles.shellBody, isWebDesktop && styles.shellBodyDesktop]}>
           {/* Web Desktop Left Sidebar (does NOT render on Android/iOS APK) */}
           {isWebDesktop ? (
-            <View style={styles.sidebar}>
+            <View style={[styles.sidebar, { width: sidebarWidth }]}>
               <View style={styles.sidebarBrand}>
                 <View style={[styles.brandIcon, { backgroundColor: '#FFFFFF' }]}>
                   <Image
@@ -428,21 +437,25 @@ function AppShellContent() {
             {/* Web Desktop Top Bar */}
             {isWebDesktop ? (
               <View style={styles.desktopTopBar}>
-                <View>
-                  <Text style={styles.desktopTopTitle}>{desktopPageTitle}</Text>
-                  <Text style={styles.desktopTopSub}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: spacing.sm }}>
+                  <Text style={styles.desktopTopTitle} numberOfLines={1}>
+                    {desktopPageTitle}
+                  </Text>
+                  <Text style={styles.desktopTopSub} numberOfLines={1}>
                     Sistem Informasi Kinerja Dekan • Universitas Anwar Medika
                   </Text>
                 </View>
                 <View style={styles.desktopTopRight}>
-                  <View style={styles.syncPill}>
-                    <View style={styles.syncDot} />
-                    <Text style={styles.syncPillText}>
-                      {isFirebaseConfigured
-                        ? 'Firestore Real-Time'
-                        : 'Mode Lokal'}
-                    </Text>
-                  </View>
+                  {width >= 900 ? (
+                    <View style={styles.syncPill}>
+                      <View style={styles.syncDot} />
+                      <Text style={styles.syncPillText}>
+                        {isFirebaseConfigured
+                          ? 'Firestore Real-Time'
+                          : 'Mode Lokal'}
+                      </Text>
+                    </View>
+                  ) : null}
                   <TouchableOpacity
                     style={styles.desktopUserChip}
                     onPress={() => switchShellTab('profile')}
@@ -452,9 +465,11 @@ function AppShellContent() {
                       size={20}
                       color={colors.primary}
                     />
-                    <Text style={styles.desktopUserEmail} numberOfLines={1}>
-                      {user.email}
-                    </Text>
+                    {width >= 960 ? (
+                      <Text style={styles.desktopUserEmail} numberOfLines={1}>
+                        {user.email}
+                      </Text>
+                    ) : null}
                   </TouchableOpacity>
                 </View>
               </View>
@@ -463,7 +478,10 @@ function AppShellContent() {
             <View
               style={[
                 styles.shellContent,
-                isWebDesktop && styles.shellContentDesktop,
+                isWebDesktop && [
+                  styles.shellContentDesktop,
+                  isWebUltraWide && { maxWidth: 1520 },
+                ],
               ]}
             >
               {ActiveComponent && activeRoute ? (
@@ -809,6 +827,7 @@ const styles = StyleSheet.create({
   },
   mainColumn: {
     flex: 1,
+    minWidth: 0,
   },
   mainColumnDesktop: {
     backgroundColor: colors.background,
@@ -822,6 +841,7 @@ const styles = StyleSheet.create({
   },
   shellContent: {
     flex: 1,
+    minWidth: 0,
   },
   shellContentDesktop: {
     maxWidth: 1280,

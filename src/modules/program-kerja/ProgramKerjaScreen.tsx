@@ -48,7 +48,7 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
     useProgramKerja();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebTwoCol } = useResponsive();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'Semua' | ProgramKerjaStatus>(
@@ -352,7 +352,11 @@ function ProgramKerjaContent({ onNavigateBack }: ModuleScreenProps) {
                 key={item.id}
                 style={
                   isWebDesktop
-                    ? { ...styles.itemCard, width: '48.8%' }
+                    ? {
+                        ...styles.itemCard,
+                        width: isWebTwoCol ? '48.5%' : '100%',
+                        flexGrow: 1,
+                      }
                     : styles.itemCard
                 }
               >

@@ -117,7 +117,7 @@ export function DashboardScreen({
   const { user, logout } = useAuth();
   const { confirm } = useConfirm();
   const { showToast } = useToast();
-  const { isWebDesktop } = useResponsive();
+  const { isWebDesktop, isWebWide, isWebFourCol } = useResponsive();
   const { visiMisi } = useVisiMisi();
   const { invitations, attendance, photos, minutes } = useManajemenRapat();
   const { items: programKerjaItems } = useProgramKerja();
@@ -324,12 +324,24 @@ export function DashboardScreen({
           </View>
         ) : null}
 
-        {/* Hero Row: Desktop has 2 columns (Visi Misi + Quick Stats); Mobile/APK keeps single Hero Card */}
-        <View style={isWebDesktop ? styles.desktopHeroRow : undefined}>
+        {/* Hero Row: Desktop has 2 columns when wide; stacks cleanly when zoomed in; Mobile/APK keeps single Hero Card */}
+        <View
+          style={
+            isWebDesktop
+              ? [
+                  styles.desktopHeroRow,
+                  !isWebWide && styles.desktopHeroRowStacked,
+                ]
+              : undefined
+          }
+        >
           <View
             style={[
               styles.heroCard,
-              isWebDesktop && { flex: 1.7, minHeight: 245 },
+              isWebDesktop &&
+                (isWebWide
+                  ? { flex: 1.7, minHeight: 245, minWidth: 0 }
+                  : { width: '100%', minHeight: 225 }),
             ]}
           >
             <View style={styles.heroCardDecoCircle} />
@@ -362,7 +374,12 @@ export function DashboardScreen({
           </View>
 
           {isWebDesktop ? (
-            <View style={styles.desktopSummaryPanel}>
+            <View
+              style={[
+                styles.desktopSummaryPanel,
+                !isWebWide && { width: '100%' },
+              ]}
+            >
               <Text style={styles.desktopSummaryTitle}>Ringkasan Dekanat</Text>
               <View style={styles.desktopStatGrid}>
                 <View style={styles.desktopStatBox}>
@@ -411,7 +428,13 @@ export function DashboardScreen({
           <>
             <View style={styles.desktopBentoRow}>
               <TouchableOpacity
-                style={[styles.bentoCard, styles.cardWhite, styles.desktopBentoItem]}
+                style={[
+                  styles.bentoCard,
+                  styles.cardWhite,
+                  isWebFourCol
+                    ? styles.desktopBentoItem
+                    : styles.desktopBentoItemHalf,
+                ]}
                 onPress={() => onOpenModule('manajemen-rapat', 'undangan')}
                 activeOpacity={0.8}
               >
@@ -423,7 +446,13 @@ export function DashboardScreen({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.bentoCard, styles.cardPeach, styles.desktopBentoItem]}
+                style={[
+                  styles.bentoCard,
+                  styles.cardPeach,
+                  isWebFourCol
+                    ? styles.desktopBentoItem
+                    : styles.desktopBentoItemHalf,
+                ]}
                 onPress={() => onOpenModule('manajemen-rapat', 'daftar-hadir')}
                 activeOpacity={0.8}
               >
@@ -437,7 +466,13 @@ export function DashboardScreen({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.bentoCard, styles.cardPeach, styles.desktopBentoItem]}
+                style={[
+                  styles.bentoCard,
+                  styles.cardPeach,
+                  isWebFourCol
+                    ? styles.desktopBentoItem
+                    : styles.desktopBentoItemHalf,
+                ]}
                 onPress={() => onOpenModule('manajemen-rapat', 'foto')}
                 activeOpacity={0.8}
               >
@@ -451,7 +486,13 @@ export function DashboardScreen({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.bentoCard, styles.cardWhite, styles.desktopBentoItem]}
+                style={[
+                  styles.bentoCard,
+                  styles.cardWhite,
+                  isWebFourCol
+                    ? styles.desktopBentoItem
+                    : styles.desktopBentoItemHalf,
+                ]}
                 onPress={() => onOpenModule('manajemen-rapat', 'notulensi')}
                 activeOpacity={0.8}
               >
@@ -1785,8 +1826,13 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     alignItems: 'stretch',
   },
+  desktopHeroRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.md,
+  },
   desktopSummaryPanel: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
@@ -1811,7 +1857,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   desktopStatBox: {
-    width: '48%',
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 110,
     backgroundColor: colors.background,
     borderRadius: radius.sm,
     padding: spacing.md,
@@ -1843,15 +1891,24 @@ const styles = StyleSheet.create({
   },
   desktopBentoRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.md,
   },
   desktopBentoItem: {
     flex: 1,
+    minWidth: 170,
+  },
+  desktopBentoItemHalf: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 180,
   },
   desktopModuleBanner: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   modalBackdrop: {
     flex: 1,

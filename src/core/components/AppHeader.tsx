@@ -34,7 +34,7 @@ export function AppHeader({ title, subtitle, onBack, rightAction }: AppHeaderPro
           ) : null}
         </View>
       </View>
-      {rightAction ? <View>{rightAction}</View> : null}
+      {rightAction ? <View style={styles.rightActionWrap}>{rightAction}</View> : null}
     </View>
   );
 }
@@ -42,8 +42,11 @@ export function AppHeader({ title, subtitle, onBack, rightAction }: AppHeaderPro
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    rowGap: spacing.sm,
+    columnGap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
@@ -54,7 +57,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 180,
     gap: spacing.sm,
+  },
+  rightActionWrap: {
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   backButton: {
     padding: spacing.xs,
@@ -63,6 +71,7 @@ const styles = StyleSheet.create({
   },
   titleWrap: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     fontSize: 18,
