@@ -28,6 +28,7 @@ import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
 import { useResponsive } from '../../../core/useResponsive';
+import { BeritaAcaraModal } from '../components/BeritaAcaraModal';
 import { useManajemenRapat } from '../store';
 import type {
   AttachmentSource,
@@ -78,6 +79,8 @@ export function UndanganRapatTab() {
   const [detailItem, setDetailItem] = useState<MeetingInvitation | null>(null);
   const [previewAttachment, setPreviewAttachment] =
     useState<InvitationAttachment | null>(null);
+  const [beritaAcaraItem, setBeritaAcaraItem] =
+    useState<MeetingInvitation | null>(null);
 
   // Modal Create / Edit state
   const [modalVisible, setModalVisible] = useState(false);
@@ -802,6 +805,35 @@ export function UndanganRapatTab() {
                 contentContainerStyle={{ gap: spacing.md, paddingBottom: 28 }}
                 showsVerticalScrollIndicator={false}
               >
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    backgroundColor: colors.primary,
+                    paddingVertical: 11,
+                    borderRadius: radius.sm,
+                  }}
+                  onPress={() => {
+                    const target = detailItem;
+                    setDetailItem(null);
+                    setBeritaAcaraItem(target);
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="print-outline" size={18} color="#FFFFFF" />
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 13,
+                      fontWeight: '700',
+                    }}
+                  >
+                    Cetak / PDF Berita Acara (Landscape)
+                  </Text>
+                </TouchableOpacity>
+
                 {/* 1. Ringkasan Undangan */}
                 <View style={styles.detailSection}>
                   <View style={styles.detailSectionHeader}>
@@ -1061,6 +1093,27 @@ export function UndanganRapatTab() {
       <AttachmentPreviewModal
         attachment={previewAttachment}
         onClose={() => setPreviewAttachment(null)}
+      />
+
+      <BeritaAcaraModal
+        visible={Boolean(beritaAcaraItem)}
+        onClose={() => setBeritaAcaraItem(null)}
+        invitation={beritaAcaraItem}
+        minutes={
+          beritaAcaraItem
+            ? minutes.find((m) => m.meetingId === beritaAcaraItem.id)
+            : undefined
+        }
+        attendance={
+          beritaAcaraItem
+            ? attendance.filter((a) => a.meetingId === beritaAcaraItem.id)
+            : []
+        }
+        photos={
+          beritaAcaraItem
+            ? photos.filter((p) => p.meetingId === beritaAcaraItem.id)
+            : []
+        }
       />
     </View>
   );

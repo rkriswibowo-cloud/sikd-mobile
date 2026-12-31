@@ -17,6 +17,7 @@ import { PaginationBar } from '../../../core/components/PaginationBar';
 import { useConfirm } from '../../../core/confirmStore';
 import { colors, radius, spacing } from '../../../core/theme';
 import { useToast } from '../../../core/toastStore';
+import { BeritaAcaraModal } from '../components/BeritaAcaraModal';
 import { MeetingDropdownPicker } from '../components/MeetingDropdownPicker';
 import { useManajemenRapat } from '../store';
 import type { ActionItem, NotulensiRow } from '../types';
@@ -26,6 +27,8 @@ export function NotulensiRapatTab() {
   const { showToast } = useToast();
   const {
     invitations,
+    attendance,
+    photos,
     minutes,
     toggleActionItem,
     addActionItem,
@@ -40,6 +43,7 @@ export function NotulensiRapatTab() {
   const [selectedMeetingId, setSelectedMeetingId] = useState(
     invitations.find((i) => i.id === 'rapat-2')?.id ?? invitations[0]?.id ?? ''
   );
+  const [beritaAcaraVisible, setBeritaAcaraVisible] = useState(false);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 5;
@@ -214,6 +218,19 @@ export function NotulensiRapatTab() {
           selectedMeetingId={selectedMeetingId}
           onSelect={setSelectedMeetingId}
         />
+
+        {invitations.find((i) => i.id === selectedMeetingId) ? (
+          <TouchableOpacity
+            style={styles.beritaAcaraBtn}
+            onPress={() => setBeritaAcaraVisible(true)}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="print-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.beritaAcaraBtnText}>
+              Cetak / PDF Berita Acara (Landscape)
+            </Text>
+          </TouchableOpacity>
+        ) : null}
 
         {/* Tabel Notulensi Rapat: Agenda, Pembahasan, Rencana Tindak Lanjut, PIC */}
         <Card style={styles.tableCard}>
@@ -614,12 +631,38 @@ export function NotulensiRapatTab() {
           </View>
         </KeyboardModalWrapper>
       </Modal>
+
+      <BeritaAcaraModal
+        visible={beritaAcaraVisible}
+        onClose={() => setBeritaAcaraVisible(false)}
+        invitation={
+          invitations.find((i) => i.id === selectedMeetingId) ?? null
+        }
+        minutes={currentMinutes}
+        attendance={attendance.filter((a) => a.meetingId === selectedMeetingId)}
+        photos={photos.filter((p) => p.meetingId === selectedMeetingId)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 32 },
+  beritaAcaraBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+  },
+  beritaAcaraBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   sectionLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   meetingPills: { gap: spacing.xs },
   pill: {
