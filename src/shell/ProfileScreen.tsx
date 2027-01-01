@@ -553,9 +553,7 @@ export function ProfileScreen({ activeModulesCount }: ProfileScreenProps) {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.bioTitle}>Pembaruan Aplikasi</Text>
-            <Text style={styles.bioSub}>
-              Versi 1.0.0 • Update modul tanpa compile ulang
-            </Text>
+            <Text style={styles.bioSub}>Versi 1.0.0</Text>
           </View>
           <TouchableOpacity
             onPress={() => checkForUpdates(true)}
