@@ -532,12 +532,8 @@ export function DashboardScreen({
         ) : (
           /* Mobile & APK Colorful Stacked Cards (Reference Style) */
           <View style={styles.mobileCardsWrap}>
-            {/* Category Quick Filter Pills */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryStrip}
-            >
+            {/* Extended Menu Category Strip: active shows icon + label, others icon only */}
+            <View style={styles.categoryStripExtended}>
               {[
                 {
                   id: 'semua',
@@ -588,10 +584,12 @@ export function DashboardScreen({
                     key={cat.id}
                     style={[
                       styles.categoryPill,
+                      !isSelected && styles.categoryPillIconOnly,
                       isSelected && styles.categoryPillActive,
                     ]}
                     onPress={() => setMobileFilter(cat.id)}
                     activeOpacity={0.8}
+                    accessibilityLabel={cat.label}
                   >
                     <View
                       style={[
@@ -601,22 +599,25 @@ export function DashboardScreen({
                     >
                       <Ionicons
                         name={cat.icon}
-                        size={14}
+                        size={15}
                         color={cat.iconColor}
                       />
                     </View>
-                    <Text
-                      style={[
-                        styles.categoryPillText,
-                        isSelected && styles.categoryPillTextActive,
-                      ]}
-                    >
-                      {cat.label}
-                    </Text>
+                    {isSelected ? (
+                      <Text
+                        style={[
+                          styles.categoryPillText,
+                          styles.categoryPillTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {cat.label}
+                      </Text>
+                    ) : null}
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
+            </View>
 
             {/* Colorful Cards: Compact Bento Grid (50:50, 30:70, Banner) on 'Semua', full-width on specific filter */}
             {(() => {
@@ -1459,13 +1460,20 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingRight: spacing.sm,
   },
+  categoryStripExtended: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    paddingVertical: 2,
+  },
   categoryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
     backgroundColor: colors.surface,
-    paddingVertical: 7,
-    paddingLeft: 8,
+    paddingVertical: 6,
+    paddingLeft: 7,
     paddingRight: 13,
     borderRadius: radius.full,
     borderWidth: 1,
@@ -1475,6 +1483,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 4,
     elevation: 1,
+  },
+  categoryPillIconOnly: {
+    paddingLeft: 6,
+    paddingRight: 6,
+    paddingVertical: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   categoryPillActive: {
     backgroundColor: colors.primary,

@@ -45,24 +45,29 @@ function ManajemenRapatContent({
   const renderTabButtons = (compact?: boolean) =>
     manajemenRapatSubMenus.map((tab) => {
       const active = activeTab === tab.id;
+      const showLabel = compact || active;
       return (
         <TouchableOpacity
           key={tab.id}
           onPress={() => setActiveTab(tab.id)}
+          accessibilityLabel={tab.label}
           style={[
             styles.tabItem,
             compact && styles.tabItemDesktop,
+            !showLabel && styles.tabItemIconOnly,
             active && styles.tabItemActive,
           ]}
         >
           <Ionicons
             name={tab.icon}
-            size={16}
+            size={compact ? 16 : 18}
             color={active ? '#fff' : colors.textSecondary}
           />
-          <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
-            {tab.label}
-          </Text>
+          {showLabel ? (
+            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+              {tab.label}
+            </Text>
+          ) : null}
         </TouchableOpacity>
       );
     });
@@ -117,13 +122,7 @@ function ManajemenRapatContent({
 
       {!isWebDesktop ? (
         <View style={styles.tabBarWrapper}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabBar}
-          >
-            {renderTabButtons(false)}
-          </ScrollView>
+          <View style={styles.tabBarExtended}>{renderTabButtons(false)}</View>
         </View>
       ) : null}
 
@@ -174,6 +173,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.xs,
   },
+  tabBarExtended: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
   tabBarDesktop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -183,11 +190,20 @@ const styles = StyleSheet.create({
   tabItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radius.full,
     backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  tabItemIconOnly: {
+    width: 42,
+    height: 42,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   tabItemDesktop: {
     paddingHorizontal: spacing.md,
@@ -195,6 +211,8 @@ const styles = StyleSheet.create({
   },
   tabItemActive: {
     backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    paddingHorizontal: spacing.lg,
   },
   tabLabel: {
     fontSize: 13,
