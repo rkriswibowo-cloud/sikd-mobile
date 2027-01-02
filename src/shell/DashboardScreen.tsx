@@ -1,13 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  LayoutAnimation,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
+  UIManager,
   View,
 } from 'react-native';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../core/authStore';
 import { useConfirm } from '../core/confirmStore';
@@ -587,7 +597,18 @@ export function DashboardScreen({
                       !isSelected && styles.categoryPillIconOnly,
                       isSelected && styles.categoryPillActive,
                     ]}
-                    onPress={() => setMobileFilter(cat.id)}
+                    onPress={() => {
+                      if (Platform.OS !== 'web') {
+                        LayoutAnimation.configureNext(
+                          LayoutAnimation.create(
+                            220,
+                            LayoutAnimation.Types.easeInEaseOut,
+                            LayoutAnimation.Properties.opacity
+                          )
+                        );
+                      }
+                      setMobileFilter(cat.id);
+                    }}
                     activeOpacity={0.8}
                     accessibilityLabel={cat.label}
                   >
@@ -599,7 +620,7 @@ export function DashboardScreen({
                     >
                       <Ionicons
                         name={cat.icon}
-                        size={15}
+                        size={18}
                         color={cat.iconColor}
                       />
                     </View>
@@ -1463,31 +1484,34 @@ const styles = StyleSheet.create({
   categoryStripExtended: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: 6,
     paddingVertical: 2,
   },
   categoryPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
+    height: 44,
     backgroundColor: colors.surface,
-    paddingVertical: 6,
-    paddingLeft: 7,
-    paddingRight: 13,
+    paddingVertical: 4,
+    paddingLeft: 5,
+    paddingRight: 15,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
   categoryPillIconOnly: {
-    paddingLeft: 6,
-    paddingRight: 6,
-    paddingVertical: 6,
+    width: 44,
+    height: 44,
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingVertical: 0,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1496,14 +1520,14 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   categoryIconCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
   categoryPillText: {
-    fontSize: 12.5,
+    fontSize: 13.5,
     fontWeight: '700',
     color: colors.textPrimary,
   },

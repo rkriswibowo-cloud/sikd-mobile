@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  LayoutAnimation,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
+  UIManager,
   View,
 } from 'react-native';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../../core/components/AppHeader';
 import { KeyboardModalWrapper } from '../../core/components/KeyboardModalWrapper';
@@ -42,6 +52,19 @@ function ManajemenRapatContent({
     }
   }, [initialSubMenuId]);
 
+  const handleSelectTab = (tabId: string) => {
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(
+          220,
+          LayoutAnimation.Types.easeInEaseOut,
+          LayoutAnimation.Properties.opacity
+        )
+      );
+    }
+    setActiveTab(tabId);
+  };
+
   const renderTabButtons = (compact?: boolean) =>
     manajemenRapatSubMenus.map((tab) => {
       const active = activeTab === tab.id;
@@ -49,8 +72,9 @@ function ManajemenRapatContent({
       return (
         <TouchableOpacity
           key={tab.id}
-          onPress={() => setActiveTab(tab.id)}
+          onPress={() => handleSelectTab(tab.id)}
           accessibilityLabel={tab.label}
+          activeOpacity={0.82}
           style={[
             styles.tabItem,
             compact && styles.tabItemDesktop,
@@ -60,7 +84,7 @@ function ManajemenRapatContent({
         >
           <Ionicons
             name={tab.icon}
-            size={compact ? 16 : 18}
+            size={compact ? 16 : 22}
             color={active ? '#fff' : colors.textSecondary}
           />
           {showLabel ? (
@@ -176,10 +200,10 @@ const styles = StyleSheet.create({
   tabBarExtended: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    gap: spacing.sm,
+    gap: 8,
   },
   tabBarDesktop: {
     flexDirection: 'row',
@@ -191,36 +215,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
+    gap: 8,
+    height: 46,
+    paddingHorizontal: 16,
     borderRadius: radius.full,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
   tabItemIconOnly: {
-    width: 42,
-    height: 42,
+    width: 46,
+    height: 46,
     paddingHorizontal: 0,
     paddingVertical: 0,
   },
   tabItemDesktop: {
+    height: 'auto',
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
   },
   tabItemActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 18,
   },
   tabLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: colors.textSecondary,
   },
   tabLabelActive: {
     color: '#fff',
+    fontWeight: '700',
   },
   body: {
     flex: 1,
