@@ -1484,7 +1484,7 @@ const styles = StyleSheet.create({
   categoryStripExtended: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     gap: 6,
     paddingVertical: 2,
   },

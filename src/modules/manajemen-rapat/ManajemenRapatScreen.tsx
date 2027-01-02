@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   tabBarExtended: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     gap: 8,
   },
